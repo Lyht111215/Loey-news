@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, RefreshCw, BarChart3, Search } from 'lucide-react';
+import { ArrowLeft, RefreshCw, BarChart3, Search, Calendar } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { NewsCard } from '@/components/NewsCard';
 import { StatsPanel } from '@/components/StatsPanel';
@@ -24,6 +24,108 @@ interface NewsItem {
   fetch_time: string | null;
 }
 
+interface DateInfo {
+  date: string;
+  count: number;
+}
+
+// 简单的日历组件
+function CategoryCalendar({
+  selectedDate,
+  availableDates,
+  onDateChange,
+}: {
+  selectedDate: string;
+  availableDates: DateInfo[];
+  onDateChange: (date: string) => void;
+}) {
+  const [currentMonth, setCurrentMonth] = useState(() => {
+    const d = new Date(selectedDate + 'T00:00:00');
+    return { year: d.getFullYear(), month: d.getMonth() };
+  });
+
+  const dateMap = new Map(availableDates.map(d => [d.date, d.count]));
+
+  const daysInMonth = new Date(currentMonth.year, currentMonth.month + 1, 0).getDate();
+  const firstDayOfWeek = new Date(currentMonth.year, currentMonth.month, 1).getDay();
+
+  const days: (number | null)[] = [];
+  for (let i = 0; i < firstDayOfWeek; i++) days.push(null);
+  for (let i = 1; i <= daysInMonth; i++) days.push(i);
+
+  const prevMonth = () => {
+    setCurrentMonth(prev => {
+      if (prev.month === 0) return { year: prev.year - 1, month: 11 };
+      return { year: prev.year, month: prev.month - 1 };
+    });
+  };
+
+  const nextMonth = () => {
+    setCurrentMonth(prev => {
+      if (prev.month === 11) return { year: prev.year + 1, month: 0 };
+      return { year: prev.year, month: prev.month + 1 };
+    });
+  };
+
+  const formatDate = (day: number) => {
+    return `${currentMonth.year}-${String(currentMonth.month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  };
+
+  const today = new Date().toISOString().split('T')[0];
+
+  return (
+    <div className="bg-white border border-loey-border rounded-md p-4">
+      <div className="flex items-center justify-between mb-3">
+        <button onClick={prevMonth} className="p-1 hover:text-loey-red transition-colors text-sm">
+          &lt;
+        </button>
+        <span className="text-sm font-medium text-loey-ink">
+          {currentMonth.year}年{currentMonth.month + 1}月
+        </span>
+        <button onClick={nextMonth} className="p-1 hover:text-loey-red transition-colors text-sm">
+          &gt;
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-xs">
+        {['日', '一', '二', '三', '四', '五', '六'].map(d => (
+          <div key={d} className="py-1 text-loey-muted font-medium">{d}</div>
+        ))}
+        {days.map((day, i) => {
+          if (day === null) return <div key={`empty-${i}`} />;
+          const dateStr = formatDate(day);
+          const count = dateMap.get(dateStr);
+          const hasData = count !== undefined;
+          const isSelected = dateStr === selectedDate;
+          const isToday = dateStr === today;
+
+          return (
+            <button
+              key={dateStr}
+              disabled={!hasData}
+              onClick={() => hasData && onDateChange(dateStr)}
+              className={`
+                py-1.5 rounded text-xs relative transition-all
+                ${isSelected
+                  ? 'bg-loey-red text-white font-semibold'
+                  : hasData
+                    ? 'hover:bg-loey-bg text-loey-ink cursor-pointer'
+                    : 'text-loey-border cursor-not-allowed'
+                }
+                ${isToday && !isSelected ? 'ring-1 ring-loey-red/30' : ''}
+              `}
+            >
+              {day}
+              {hasData && !isSelected && (
+                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-loey-red" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function CategoryPage() {
   const params = useParams();
   const slug = params.slug as string;
@@ -34,21 +136,51 @@ export default function CategoryPage() {
   const [fetching, setFetching] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [lastFetchTime, setLastFetchTime] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<string>(() => {
+    const now = new Date();
+    const shanghaiTime = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+    return shanghaiTime.toISOString().split('T')[0];
+  });
+  const [availableDates, setAvailableDates] = useState<DateInfo[]>([]);
   const { getVote, vote } = useFeedback();
 
-  const fetchNews = useCallback(async (force = false) => {
+  // 获取可用日期列表
+  const fetchAvailableDates = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/archive?category=${encodeURIComponent(categoryName)}&dates_only=true`);
+      const json = await res.json();
+      if (json.success) {
+        setAvailableDates(json.dates || []);
+      }
+    } catch (err) {
+      console.error('Failed to fetch dates:', err);
+    }
+  }, [categoryName]);
+
+  // 获取新闻（支持按日期查询）
+  const fetchNews = useCallback(async (date: string, force = false) => {
     if (force) {
       setFetching(true);
     }
 
     try {
-      const newsRes = await fetch(`/api/news?category=${encodeURIComponent(categoryName)}${force ? '&force=true' : ''}`);
-      const newsJson = await newsRes.json();
-
-      if (newsJson.success) {
-        setNews(newsJson.data || []);
-        if (newsJson.fetchTime) {
-          setLastFetchTime(newsJson.fetchTime);
+      // 如果是今天，先触发抓取
+      const today = new Date().toISOString().split('T')[0];
+      if (date === today) {
+        const newsRes = await fetch(`/api/news?category=${encodeURIComponent(categoryName)}${force ? '&force=true' : ''}`);
+        const newsJson = await newsRes.json();
+        if (newsJson.success) {
+          setNews(newsJson.data || []);
+          if (newsJson.fetchTime) {
+            setLastFetchTime(newsJson.fetchTime);
+          }
+        }
+      } else {
+        // 查询历史日期
+        const archiveRes = await fetch(`/api/archive?category=${encodeURIComponent(categoryName)}&date=${date}`);
+        const archiveJson = await archiveRes.json();
+        if (archiveJson.success) {
+          setNews(archiveJson.data || []);
         }
       }
     } catch (err) {
@@ -61,12 +193,22 @@ export default function CategoryPage() {
 
   useEffect(() => {
     setLoading(true);
-    fetchNews();
-  }, [fetchNews]);
+    fetchAvailableDates();
+    fetchNews(selectedDate);
+  }, [fetchAvailableDates, fetchNews, selectedDate]);
 
   const handleRefresh = () => {
-    fetchNews(true);
+    const today = new Date().toISOString().split('T')[0];
+    setSelectedDate(today);
+    fetchNews(today, true);
+    fetchAvailableDates();
   };
+
+  const handleDateChange = (date: string) => {
+    setSelectedDate(date);
+  };
+
+  const isToday = selectedDate === new Date().toISOString().split('T')[0];
 
   return (
     <div className="min-h-screen bg-loey-bg">
@@ -98,14 +240,15 @@ export default function CategoryPage() {
             <button
               onClick={handleRefresh}
               disabled={fetching}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-loey-border text-xs text-loey-muted hover:text-loey-red hover:border-loey-red transition-colors disabled:opacity-50"
+              className="p-1.5 rounded border border-loey-border text-loey-muted hover:text-loey-red hover:border-loey-red transition-colors disabled:opacity-50"
+              title="刷新抓取"
             >
-              <RefreshCw size={13} className={fetching ? 'animate-spin' : ''} />
-              <span>{fetching ? '抓取中...' : '刷新数据'}</span>
+              <RefreshCw size={15} className={fetching ? 'animate-spin' : ''} />
             </button>
             <button
               onClick={() => setStatsOpen(true)}
               className="p-1.5 rounded border border-loey-border text-loey-muted hover:text-loey-red hover:border-loey-red transition-colors"
+              title="数据统计"
             >
               <BarChart3 size={15} />
             </button>
@@ -113,73 +256,79 @@ export default function CategoryPage() {
         </div>
       </header>
 
-      {/* Main content */}
       <main className="max-w-6xl mx-auto px-4 py-6">
-        <div className="flex-1">
-          {/* Realtime indicator */}
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-3">
-              <span className="seal-badge">今日实时</span>
-              <span className="text-xs text-loey-muted flex items-center gap-1">
-                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                仅展示30分钟内发布的新闻
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              {lastFetchTime && (
-                <span className="text-xs text-loey-muted">
-                  上次抓取: {lastFetchTime.split(' ')[1]}
+        <div className="flex flex-col lg:flex-row gap-6">
+          {/* 新闻列表 */}
+          <div className="flex-1 min-w-0">
+            {/* 日期显示 */}
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Calendar size={16} className="text-loey-muted" />
+                <span className="text-sm text-loey-ink font-medium">
+                  {isToday ? '今日实时' : selectedDate}
                 </span>
-              )}
+                {isToday && lastFetchTime && (
+                  <span className="text-xs text-loey-muted">
+                    · 更新于 {lastFetchTime}
+                  </span>
+                )}
+              </div>
               <span className="text-xs text-loey-muted">
                 共 {news.length} 条
               </span>
             </div>
+
+            {loading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="bg-white border border-loey-border rounded-md p-5 animate-pulse">
+                    <div className="h-4 bg-loey-bg rounded w-16 mb-3" />
+                    <div className="h-5 bg-loey-bg rounded w-3/4 mb-2" />
+                    <div className="h-4 bg-loey-bg rounded w-1/2" />
+                  </div>
+                ))}
+              </div>
+            ) : news.length === 0 ? (
+              <div className="bg-white border border-loey-border rounded-md p-12 text-center">
+                <p className="text-loey-muted text-sm">
+                  {isToday ? '暂无实时新闻，点击刷新按钮抓取' : '该日期暂无新闻数据'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {news.map(item => (
+                  <NewsCard
+                    key={item.id}
+                    item={item}
+                    currentVote={getVote(item.url)}
+                    onVote={(url, category, type) => vote(url, category, type)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
-          {loading ? (
-            <div className="space-y-4">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="bg-white border border-loey-border rounded p-5 animate-pulse">
-                  <div className="h-4 bg-loey-bg rounded w-16 mb-3" />
-                  <div className="h-5 bg-loey-bg rounded w-3/4 mb-2" />
-                  <div className="h-3 bg-loey-bg rounded w-full mb-1" />
-                  <div className="h-3 bg-loey-bg rounded w-2/3" />
-                </div>
-              ))}
-            </div>
-          ) : news.length === 0 ? (
-            <div className="bg-white border border-loey-border rounded-lg p-12 text-center">
-              <p className="text-loey-muted text-sm mb-2">
-                当前暂无30分钟内发布的实时新闻
-              </p>
-              <p className="text-xs text-loey-muted/70">
-                请点击「刷新数据」重新抓取，或稍后再来查看
+          {/* 日历侧栏 */}
+          <aside className="lg:w-72 shrink-0">
+            <div className="sticky top-24">
+              <h3 className="text-sm font-medium text-loey-ink mb-3 flex items-center gap-2">
+                <Calendar size={14} className="text-loey-red" />
+                日期回溯
+              </h3>
+              <CategoryCalendar
+                selectedDate={selectedDate}
+                availableDates={availableDates}
+                onDateChange={handleDateChange}
+              />
+              <p className="mt-3 text-xs text-loey-muted leading-relaxed">
+                点击有标记的日期查看该日新闻
               </p>
             </div>
-          ) : (
-            <div className="space-y-4">
-              {news.map((item) => (
-                <NewsCard
-                  key={item.id}
-                  item={item}
-                  currentVote={getVote(item.url)}
-                  onVote={vote}
-                />
-              ))}
-            </div>
-          )}
+          </aside>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-loey-border mt-8">
-        <div className="max-w-6xl mx-auto px-4 py-4 text-center text-xs text-loey-muted">
-          Loey 新闻推送 — 不造假、不改写、每条可溯源
-        </div>
-      </footer>
-
-      {/* Stats Panel */}
+      {/* 统计面板 */}
       <StatsPanel isOpen={statsOpen} onClose={() => setStatsOpen(false)} />
     </div>
   );

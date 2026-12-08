@@ -14,8 +14,19 @@ export interface SourceDef {
   defaultCategory: string;
 }
 
+/**
+ * 新闻源定义
+ * 
+ * 国务院相关部门新闻源统一归入【国家政策】板块：
+ * - 国务院办公厅、国务院26个部委
+ * - 国务院直属特设机构（国资委）
+ * - 国务院14个直属机构（海关总署、税务总局、市场监管总局等）
+ * - 国务院办事机构
+ * - 国务院7个直属事业单位
+ * - 国务院部委管理的17个国家局
+ */
 export const NEWS_SOURCES: SourceDef[] = [
-  // ========== 国家政策（国务院及部委） ==========
+  // ========== 国家政策（国务院及部委、直属机构） ==========
   {
     name: '中国政府网-最新政策',
     url: 'https://www.gov.cn/zhengce/zuixin/ZUIXINZHENGCE.json',
@@ -34,12 +45,80 @@ export const NEWS_SOURCES: SourceDef[] = [
     type: 'html',
     defaultCategory: '国家政策',
   },
-  // 国务院各部委（通过gov.cn统一入口）
   {
     name: '国务院-部委动态',
     url: 'https://www.gov.cn/xinwen/',
     type: 'html',
-    defaultCategory: '时政要闻',
+    defaultCategory: '国家政策',
+  },
+  // 国务院直属特设机构
+  {
+    name: '国资委',
+    url: 'https://www.sasac.gov.cn/n2588025/n2588124/index.html',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  // 国务院直属机构
+  {
+    name: '海关总署',
+    url: 'http://www.customs.gov.cn/customs/302249/302266/index.html',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '税务总局',
+    url: 'https://www.chinatax.gov.cn/chinatax/n810341/n810823/index.html',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '市场监管总局',
+    url: 'https://www.samr.gov.cn/xw/zj/art_list_zjdt.html',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '体育总局',
+    url: 'https://www.sport.gov.cn/n4/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '统计局',
+    url: 'https://www.stats.gov.cn/sj/zxfb/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '知识产权局',
+    url: 'https://www.cnipa.gov.cn/col/col61/index.html',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  // 部委管理的国家局
+  {
+    name: '国家能源局',
+    url: 'https://www.nea.gov.cn/xwfb/index.htm',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '国家数据局',
+    url: 'https://www.nda.gov.cn/xwfb/index.html',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '国家移民局',
+    url: 'https://www.nia.gov.cn/n897453/c170878/content.html',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '国家林草局',
+    url: 'http://www.forestry.gov.cn/c/www/xwfb.html',
+    type: 'html',
+    defaultCategory: '国家政策',
   },
   // ========== 地方政策（6省） ==========
   {
@@ -104,109 +183,4 @@ export const NEWS_SOURCES: SourceDef[] = [
   { name: '界面新闻', url: 'https://a.jiemian.com/index.php?m=article&a=rss', type: 'rss', defaultCategory: '经济金融' },
   { name: '量子位', url: 'https://www.qbitai.com/feed', type: 'rss', defaultCategory: '人工智能' },
   { name: '钛媒体', url: 'https://www.tmtpost.com/rss.xml', type: 'rss', defaultCategory: '科技前沿' },
-];
-
-/**
- * 国务院相关部门新闻源建议
- * 
- * 以下部门/机构的新闻建议归入对应板块：
- * 
- * 【国家政策】
- * - 国务院办公厅 → 国务院发布的政策文件、通知、意见
- * - 国务院26个部委（外交部、国防部、发改委、教育部、科技部、工信部、国家民委、公安部、国家安全部、民政部、司法部、财政部、人社部、自然资源部、生态环境部、住建部、交通运输部、水利部、农业农村部、商务部、文旅部、卫健委、退役军人部、应急管理部、央行、审计署）
- * 
- * 【经济金融】
- * - 国家发改委、财政部、央行、审计署、商务部的经济政策
- * - 国资委（国务院直属特设机构）的国企动态
- * 
- * 【社会民生】
- * - 民政部、人社部、住建部、退役军人部、应急管理部
- * 
- * 【健康环境】
- * - 卫健委、生态环境部
- * 
- * 【科技前沿】
- * - 科技部、工信部
- * 
- * 【文化教育】
- * - 教育部、文旅部
- * 
- * 【国际时事】
- * - 外交部、国防部
- * 
- * 【国家政策】（法治类）
- * - 公安部、司法部、国家安全部
- * 
- * 注：由于gov.cn统一发布，实际抓取时通过AI分类器进行精确归类
- */
-export const GOV_DEPARTMENT_SOURCES: SourceDef[] = [
-  // 国务院直属特设机构
-  {
-    name: '国资委',
-    url: 'https://www.sasac.gov.cn/n2588025/n2588124/index.html',
-    type: 'html',
-    defaultCategory: '经济金融',
-  },
-  // 国务院直属机构
-  {
-    name: '海关总署',
-    url: 'http://www.customs.gov.cn/customs/302249/302266/index.html',
-    type: 'html',
-    defaultCategory: '经济金融',
-  },
-  {
-    name: '税务总局',
-    url: 'https://www.chinatax.gov.cn/chinatax/n810341/n810823/index.html',
-    type: 'html',
-    defaultCategory: '国家政策',
-  },
-  {
-    name: '市场监管总局',
-    url: 'https://www.samr.gov.cn/xw/zj/art_list_zjdt.html',
-    type: 'html',
-    defaultCategory: '经济金融',
-  },
-  {
-    name: '体育总局',
-    url: 'https://www.sport.gov.cn/n4/',
-    type: 'html',
-    defaultCategory: '社会民生',
-  },
-  {
-    name: '统计局',
-    url: 'https://www.stats.gov.cn/sj/zxfb/',
-    type: 'html',
-    defaultCategory: '经济金融',
-  },
-  {
-    name: '知识产权局',
-    url: 'https://www.cnipa.gov.cn/col/col61/index.html',
-    type: 'html',
-    defaultCategory: '科技前沿',
-  },
-  // 部委管理的国家局
-  {
-    name: '国家能源局',
-    url: 'https://www.nea.gov.cn/xwfb/index.htm',
-    type: 'html',
-    defaultCategory: '经济金融',
-  },
-  {
-    name: '国家数据局',
-    url: 'https://www.nda.gov.cn/xwfb/index.html',
-    type: 'html',
-    defaultCategory: '科技前沿',
-  },
-  {
-    name: '国家移民局',
-    url: 'https://www.nia.gov.cn/n897453/c170878/content.html',
-    type: 'html',
-    defaultCategory: '国家政策',
-  },
-  {
-    name: '国家林草局',
-    url: 'http://www.forestry.gov.cn/c/www/xwfb.html',
-    type: 'html',
-    defaultCategory: '健康环境',
-  },
 ];

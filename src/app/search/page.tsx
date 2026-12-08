@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Search as SearchIcon, X } from 'lucide-react';
+import { ArrowLeft, Search, Calendar } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { NewsCard } from '@/components/NewsCard';
 import { useFeedback } from '@/hooks/useFeedback';
@@ -23,8 +23,8 @@ interface NewsItem {
 }
 
 export default function SearchPage() {
-  const searchParams = useSearchParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
   const [query, setQuery] = useState(initialQuery);
@@ -33,27 +33,19 @@ export default function SearchPage() {
   const [searched, setSearched] = useState(false);
   const { getVote, vote } = useFeedback();
 
-  const performSearch = useCallback(async (searchQuery: string) => {
-    if (!searchQuery.trim()) {
-      setResults([]);
-      setSearched(false);
-      return;
-    }
-
+  const doSearch = useCallback(async (q: string) => {
+    if (!q.trim()) return;
     setLoading(true);
     setSearched(true);
 
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery.trim())}`);
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q.trim())}&limit=100`);
       const json = await res.json();
       if (json.success) {
         setResults(json.data || []);
-      } else {
-        setResults([]);
       }
     } catch (err) {
       console.error('Search failed:', err);
-      setResults([]);
     } finally {
       setLoading(false);
     }
@@ -61,33 +53,38 @@ export default function SearchPage() {
 
   useEffect(() => {
     if (initialQuery) {
-      performSearch(initialQuery);
+      doSearch(initialQuery);
     }
-  }, [initialQuery, performSearch]);
+  }, [initialQuery, doSearch]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (query.trim()) {
       router.push(`/search?q=${encodeURIComponent(query.trim())}`);
-      performSearch(query.trim());
+      doSearch(query.trim());
     }
   };
 
-  const handleClear = () => {
-    setQuery('');
-    setResults([]);
-    setSearched(false);
-    router.push('/search');
-  };
+  // 按日期分组
+  const groupedResults = results.reduce((groups, item) => {
+    const date = item.fetch_date;
+    if (!groups[date]) {
+      groups[date] = [];
+    }
+    groups[date].push(item);
+    return groups;
+  }, {} as Record<string, NewsItem[]>);
+
+  const sortedDates = Object.keys(groupedResults).sort((a, b) => b.localeCompare(a));
 
   return (
     <div className="min-h-screen bg-loey-bg">
       {/* Header */}
       <header className="border-b border-loey-border bg-white/80 backdrop-blur-sm sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-4">
+        <div className="max-w-4xl mx-auto px-4 py-4 flex items-center gap-4">
           <Link
             href="/"
-            className="flex items-center gap-1.5 text-sm text-loey-muted hover:text-loey-red transition-colors shrink-0"
+            className="flex items-center gap-1.5 text-sm text-loey-muted hover:text-loey-red transition-colors"
           >
             <ArrowLeft size={16} />
             <span>首页</span>
@@ -98,96 +95,72 @@ export default function SearchPage() {
         </div>
       </header>
 
-      {/* Search bar */}
-      <div className="max-w-3xl mx-auto px-4 pt-8 pb-4">
-        <form onSubmit={handleSubmit} className="relative">
-          <div className="flex items-center bg-white border border-loey-border rounded-lg overflow-hidden focus-within:border-loey-red/50 transition-colors">
-            <SearchIcon size={18} className="ml-4 text-loey-muted shrink-0" />
+      <main className="max-w-4xl mx-auto px-4 py-6">
+        {/* 搜索框 */}
+        <form onSubmit={handleSubmit} className="mb-8">
+          <div className="relative">
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="输入关键词搜索今日实时新闻..."
-              className="flex-1 px-4 py-3 text-sm text-loey-ink bg-transparent outline-none placeholder:text-loey-muted/50"
+              placeholder="输入关键词搜索所有历史新闻..."
+              className="w-full px-4 py-3 pl-11 bg-white border border-loey-border rounded-md text-loey-ink placeholder:text-loey-muted/60 focus:outline-none focus:border-loey-red transition-colors"
               autoFocus
             />
-            {query && (
-              <button
-                type="button"
-                onClick={handleClear}
-                className="p-2 text-loey-muted hover:text-loey-red transition-colors"
-              >
-                <X size={16} />
-              </button>
-            )}
+            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-loey-muted" />
             <button
               type="submit"
-              className="px-5 py-3 bg-loey-red text-white text-sm font-medium hover:bg-loey-red/90 transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-1.5 bg-loey-red text-white text-sm rounded hover:bg-loey-red/90 transition-colors"
             >
               搜索
             </button>
           </div>
         </form>
-      </div>
 
-      {/* Results */}
-      <main className="max-w-3xl mx-auto px-4 pb-8">
+        {/* 搜索结果 */}
         {loading ? (
-          <div className="space-y-4 mt-4">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="bg-white border border-loey-border rounded p-5 animate-pulse">
+          <div className="space-y-4">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="bg-white border border-loey-border rounded-md p-5 animate-pulse">
                 <div className="h-4 bg-loey-bg rounded w-16 mb-3" />
                 <div className="h-5 bg-loey-bg rounded w-3/4 mb-2" />
-                <div className="h-3 bg-loey-bg rounded w-full mb-1" />
-                <div className="h-3 bg-loey-bg rounded w-2/3" />
+                <div className="h-4 bg-loey-bg rounded w-1/2" />
               </div>
             ))}
           </div>
-        ) : searched ? (
-          <>
-            <div className="flex items-center justify-between mb-4 mt-4">
-              <p className="text-sm text-loey-muted">
-                {results.length > 0
-                  ? `找到 ${results.length} 条与「${initialQuery}」相关的新闻`
-                  : `未找到与「${initialQuery}」相关的新闻`}
-              </p>
-            </div>
-
-            {results.length === 0 ? (
-              <div className="bg-white border border-loey-border rounded-lg p-12 text-center">
-                <p className="text-loey-muted text-sm mb-2">暂无匹配结果</p>
-                <p className="text-xs text-loey-muted/70">
-                  搜索范围仅限今日30分钟内的实时新闻，请尝试其他关键词
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {results.map((item) => (
-                  <NewsCard
-                    key={item.id}
-                    item={item}
-                    currentVote={getVote(item.url)}
-                    onVote={vote}
-                  />
-                ))}
-              </div>
-            )}
-          </>
-        ) : (
-          <div className="text-center py-16">
-            <SearchIcon size={48} className="mx-auto text-loey-border mb-4" />
-            <p className="text-sm text-loey-muted">输入关键词搜索今日实时新闻</p>
-            <p className="text-xs text-loey-muted/60 mt-1">支持按标题、摘要、来源搜索</p>
+        ) : searched && results.length === 0 ? (
+          <div className="bg-white border border-loey-border rounded-md p-12 text-center">
+            <p className="text-loey-muted text-sm">未找到与「{query}」相关的新闻</p>
           </div>
-        )}
+        ) : sortedDates.length > 0 ? (
+          <div className="space-y-8">
+            <p className="text-sm text-loey-muted">
+              共找到 <span className="text-loey-red font-medium">{results.length}</span> 条结果
+            </p>
+            {sortedDates.map(date => (
+              <div key={date}>
+                {/* 日期标题 */}
+                <div className="flex items-center gap-2 mb-4 pb-2 border-b border-loey-border">
+                  <Calendar size={14} className="text-loey-red" />
+                  <span className="text-sm font-medium text-loey-ink">{date}</span>
+                  <span className="text-xs text-loey-muted">({groupedResults[date].length} 条)</span>
+                </div>
+                {/* 该日期的新闻 */}
+                <div className="space-y-4">
+                  {groupedResults[date].map(item => (
+                    <NewsCard
+                      key={item.id}
+                      item={item}
+                      currentVote={getVote(item.url)}
+                      onVote={(url, category, type) => vote(url, category, type)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-loey-border mt-auto">
-        <div className="max-w-6xl mx-auto px-4 py-4 text-center text-xs text-loey-muted">
-          Loey 新闻推送 — 不造假、不改写、每条可溯源
-        </div>
-      </footer>
     </div>
   );
 }

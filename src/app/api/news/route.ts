@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { NEWS_SOURCES, GOV_DEPARTMENT_SOURCES } from '@/lib/news-sources';
+import { NEWS_SOURCES } from '@/lib/news-sources';
 import { fetchSource, getUrlHash, getChinaDate } from '@/lib/fetchers';
 import { classifyNews } from '@/lib/classifier';
 import { getSupabaseClient } from '@/storage/database/supabase-client';
@@ -89,9 +89,8 @@ export async function GET(request: NextRequest) {
     const fetchTimeStr = formatChinaDateTime(getChinaNow());
     const client = getSupabaseClient();
 
-    // Fetch all sources in parallel (including government department sources)
-    const allSources = [...NEWS_SOURCES, ...GOV_DEPARTMENT_SOURCES];
-    const fetchPromises = allSources.map(async (source) => {
+    // Fetch all sources in parallel
+    const fetchPromises = NEWS_SOURCES.map(async (source) => {
       try {
         const items = await fetchSource(source);
         return items;
@@ -103,7 +102,7 @@ export async function GET(request: NextRequest) {
     const allResults = await Promise.all(fetchPromises);
     const allItems = allResults.flat();
 
-    console.log(`[News API] Fetched ${allItems.length} items from ${allSources.length} sources`);
+    console.log(`[News API] Fetched ${allItems.length} items from ${NEWS_SOURCES.length} sources`);
 
     // Filter: only keep items published within the last 30 minutes (realtime requirement)
     const realtimeItems = allItems.filter(item => isWithinRealtimeWindow(item.publishTime));
