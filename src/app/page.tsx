@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Landmark, MapPin, Megaphone, Globe, TrendingUp, Cpu,
   Brain, Building2, Lightbulb, GraduationCap, Users, HeartPulse,
-  BarChart3,
+  BarChart3, Search,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { StatsPanel } from '@/components/StatsPanel';
@@ -24,9 +25,12 @@ interface CategoryInfo {
 }
 
 export default function HomePage() {
+  const router = useRouter();
   const [categories, setCategories] = useState<CategoryInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [lastFetchTime, setLastFetchTime] = useState('');
   const { getCategoryWeight } = useFeedback();
 
   useEffect(() => {
@@ -63,6 +67,10 @@ export default function HomePage() {
           }
         }
 
+        if (newsJson.fetchTime) {
+          setLastFetchTime(newsJson.fetchTime);
+        }
+
         const enriched = baseCategories.map(c => ({
           ...c,
           count: countMap[c.name] || 0,
@@ -78,7 +86,6 @@ export default function HomePage() {
         setCategories(enriched);
       } catch (err) {
         console.error('Failed to load data:', err);
-        // Still show categories with 0 count
         setCategories([
           { name: '国家政策', slug: 'national-policy', icon: 'Landmark', count: 0 },
           { name: '地方政策', slug: 'local-policy', icon: 'MapPin', count: 0 },
@@ -101,6 +108,13 @@ export default function HomePage() {
     loadData();
   }, [getCategoryWeight]);
 
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-loey-bg">
       {/* Header */}
@@ -110,25 +124,67 @@ export default function HomePage() {
             <Logo variant={1} size={52} />
             <div>
               <h1 className="text-xl font-serif font-bold text-loey-ink tracking-wide">Loey</h1>
-              <p className="text-xs text-loey-muted mt-0.5">真实可溯源的中文新闻聚合</p>
+              <p className="text-xs text-loey-muted mt-0.5">真实可溯源的中文实时新闻聚合</p>
             </div>
           </div>
-          <button
-            onClick={() => setStatsOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded border border-loey-border text-sm text-loey-muted hover:text-loey-red hover:border-loey-red transition-colors"
-          >
-            <BarChart3 size={15} />
-            <span>数据面板</span>
-          </button>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/search"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded border border-loey-border text-sm text-loey-muted hover:text-loey-red hover:border-loey-red transition-colors"
+            >
+              <Search size={14} />
+              <span>搜索</span>
+            </Link>
+            <button
+              onClick={() => setStatsOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded border border-loey-border text-sm text-loey-muted hover:text-loey-red hover:border-loey-red transition-colors"
+            >
+              <BarChart3 size={15} />
+              <span>数据面板</span>
+            </button>
+          </div>
         </div>
         <div className="huiwen-border" />
       </header>
 
+      {/* Search bar - centered, slightly above */}
+      <div className="max-w-2xl mx-auto px-4 pt-8 pb-2">
+        <form onSubmit={handleSearch}>
+          <div className="flex items-center bg-white border border-loey-border rounded-lg overflow-hidden focus-within:border-loey-red/50 transition-colors shadow-sm">
+            <Search size={18} className="ml-4 text-loey-muted shrink-0" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="搜索今日实时新闻..."
+              className="flex-1 px-4 py-3 text-sm text-loey-ink bg-transparent outline-none placeholder:text-loey-muted/50"
+            />
+            <button
+              type="submit"
+              className="px-5 py-3 bg-loey-red text-white text-sm font-medium hover:bg-loey-red/90 transition-colors"
+            >
+              搜索
+            </button>
+          </div>
+        </form>
+        <p className="text-xs text-loey-muted text-center mt-2">
+          仅搜索今日30分钟内的实时新闻
+        </p>
+      </div>
+
       {/* Main content - Category grid */}
-      <main className="max-w-6xl mx-auto px-4 py-10">
-        <div className="mb-8">
-          <h2 className="text-lg font-serif text-loey-ink mb-1">选择新闻板块</h2>
-          <p className="text-sm text-loey-muted">点击板块查看该类别今日推送的新闻</p>
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-serif text-loey-ink mb-1">选择新闻板块</h2>
+            <p className="text-sm text-loey-muted">点击板块查看该类别今日实时新闻</p>
+          </div>
+          {lastFetchTime && (
+            <div className="flex items-center gap-2 text-xs text-loey-muted">
+              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+              <span>上次抓取: {lastFetchTime}</span>
+            </div>
+          )}
         </div>
 
         {loading ? (
@@ -172,7 +228,7 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="border-t border-loey-border mt-auto">
         <div className="max-w-6xl mx-auto px-4 py-4 text-center text-xs text-loey-muted">
-          Loey 新闻推送 — 不造假、不改写、每条可溯源
+          Loey 新闻推送 — 不造假、不改写、每条可溯源 · 仅展示30分钟内实时新闻
         </div>
       </footer>
 

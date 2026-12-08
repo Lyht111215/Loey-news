@@ -3,10 +3,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, RefreshCw, BarChart3 } from 'lucide-react';
+import { ArrowLeft, RefreshCw, BarChart3, Search } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { NewsCard } from '@/components/NewsCard';
-import { CategoryCalendar } from '@/components/CategoryCalendar';
 import { StatsPanel } from '@/components/StatsPanel';
 import { useFeedback } from '@/hooks/useFeedback';
 import { CATEGORY_SLUG_TO_NAME } from '@/lib/categories';
@@ -22,6 +21,7 @@ interface NewsItem {
   sub_category: string | null;
   publish_time: string | null;
   fetch_date: string;
+  fetch_time: string | null;
 }
 
 export default function CategoryPage() {
@@ -32,57 +32,27 @@ export default function CategoryPage() {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetching, setFetching] = useState(false);
-  const [selectedDate, setSelectedDate] = useState('');
-  const [availableDates, setAvailableDates] = useState<string[]>([]);
   const [statsOpen, setStatsOpen] = useState(false);
-  const [sourceErrors, setSourceErrors] = useState<string[]>([]);
+  const [lastFetchTime, setLastFetchTime] = useState<string>('');
   const { getVote, vote } = useFeedback();
 
-  // Get today's date in China timezone
-  const getToday = () => {
-    const now = new Date();
-    const china = new Date(now.getTime() + 8 * 60 * 60 * 1000);
-    return china.toISOString().slice(0, 10);
-  };
-
-  const fetchNews = useCallback(async (date?: string, force = false) => {
-    const targetDate = date || getToday();
-    setSelectedDate(targetDate);
-
+  const fetchNews = useCallback(async (force = false) => {
     if (force) {
       setFetching(true);
     }
 
     try {
-      // First trigger the news fetch API
       const newsRes = await fetch(`/api/news?category=${encodeURIComponent(categoryName)}${force ? '&force=true' : ''}`);
       const newsJson = await newsRes.json();
 
-      if (targetDate === getToday()) {
-        // Today's data comes from the news API
-        if (newsJson.success) {
-          setNews(newsJson.data || []);
+      if (newsJson.success) {
+        setNews(newsJson.data || []);
+        if (newsJson.fetchTime) {
+          setLastFetchTime(newsJson.fetchTime);
         }
-      } else {
-        // Historical data comes from archive API
-        const archiveRes = await fetch(
-          `/api/archive?category=${encodeURIComponent(categoryName)}&date=${targetDate}`
-        );
-        const archiveJson = await archiveRes.json();
-        if (archiveJson.success) {
-          setNews(archiveJson.data || []);
-        }
-      }
-
-      // Get stats for available dates
-      const statsRes = await fetch('/api/stats');
-      const statsJson = await statsRes.json();
-      if (statsJson.success) {
-        setAvailableDates(statsJson.data.availableDates || []);
       }
     } catch (err) {
       console.error('Failed to fetch news:', err);
-      setSourceErrors(['数据加载失败，请稍后重试']);
     } finally {
       setLoading(false);
       setFetching(false);
@@ -94,15 +64,9 @@ export default function CategoryPage() {
     fetchNews();
   }, [fetchNews]);
 
-  const handleDateSelect = (date: string) => {
-    fetchNews(date);
-  };
-
   const handleRefresh = () => {
-    fetchNews(getToday(), true);
+    fetchNews(true);
   };
-
-  const isToday = selectedDate === getToday();
 
   return (
     <div className="min-h-screen bg-loey-bg">
@@ -124,6 +88,13 @@ export default function CategoryPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Link
+              href="/search"
+              className="p-1.5 rounded border border-loey-border text-loey-muted hover:text-loey-red hover:border-loey-red transition-colors"
+              title="搜索"
+            >
+              <Search size={15} />
+            </Link>
             <button
               onClick={handleRefresh}
               disabled={fetching}
@@ -144,84 +115,60 @@ export default function CategoryPage() {
 
       {/* Main content */}
       <main className="max-w-6xl mx-auto px-4 py-6">
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* News list */}
-          <div className="flex-1 min-w-0">
-            {/* Date indicator */}
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <span className={`seal-badge ${!isToday ? 'opacity-70' : ''}`}>
-                  {selectedDate}
+        <div className="flex-1">
+          {/* Realtime indicator */}
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <span className="seal-badge">今日实时</span>
+              <span className="text-xs text-loey-muted flex items-center gap-1">
+                <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+                仅展示30分钟内发布的新闻
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              {lastFetchTime && (
+                <span className="text-xs text-loey-muted">
+                  上次抓取: {lastFetchTime.split(' ')[1]}
                 </span>
-                {!isToday && (
-                  <button
-                    onClick={() => fetchNews(getToday())}
-                    className="text-xs text-loey-red hover:underline"
-                  >
-                    回到今天
-                  </button>
-                )}
-              </div>
+              )}
               <span className="text-xs text-loey-muted">
                 共 {news.length} 条
               </span>
             </div>
-
-            {loading ? (
-              <div className="space-y-4">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="bg-white border border-loey-border rounded p-5 animate-pulse">
-                    <div className="h-4 bg-loey-bg rounded w-16 mb-3" />
-                    <div className="h-5 bg-loey-bg rounded w-3/4 mb-2" />
-                    <div className="h-3 bg-loey-bg rounded w-full mb-1" />
-                    <div className="h-3 bg-loey-bg rounded w-2/3" />
-                  </div>
-                ))}
-              </div>
-            ) : news.length === 0 ? (
-              <div className="bg-white border border-loey-border rounded-lg p-12 text-center">
-                <p className="text-loey-muted text-sm">
-                  {isToday ? '该类别今日暂无新闻推送' : `该类别在 ${selectedDate} 暂无新闻记录`}
-                </p>
-                {sourceErrors.length > 0 && (
-                  <div className="mt-4 space-y-1">
-                    {sourceErrors.map((err, i) => (
-                      <p key={i} className="text-xs text-loey-red/70">{err}</p>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {news.map((item) => (
-                  <NewsCard
-                    key={item.id}
-                    item={item}
-                    currentVote={getVote(item.url)}
-                    onVote={vote}
-                  />
-                ))}
-              </div>
-            )}
           </div>
 
-          {/* Calendar sidebar */}
-          <div className="lg:w-72 shrink-0">
-            <div className="sticky top-20">
-              <h3 className="text-sm font-medium text-loey-ink mb-3 flex items-center gap-2">
-                <span className="w-1 h-4 bg-loey-red rounded-full" />
-                日期回溯
-              </h3>
-              <CategoryCalendar
-                availableDates={availableDates}
-                selectedDate={selectedDate}
-                onSelectDate={handleDateSelect}
-              />
-              <p className="text-xs text-loey-muted mt-3 leading-relaxed">
-                点击日历上有标记的日期，查看该日推送的新闻。
+          {loading ? (
+            <div className="space-y-4">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="bg-white border border-loey-border rounded p-5 animate-pulse">
+                  <div className="h-4 bg-loey-bg rounded w-16 mb-3" />
+                  <div className="h-5 bg-loey-bg rounded w-3/4 mb-2" />
+                  <div className="h-3 bg-loey-bg rounded w-full mb-1" />
+                  <div className="h-3 bg-loey-bg rounded w-2/3" />
+                </div>
+              ))}
+            </div>
+          ) : news.length === 0 ? (
+            <div className="bg-white border border-loey-border rounded-lg p-12 text-center">
+              <p className="text-loey-muted text-sm mb-2">
+                当前暂无30分钟内发布的实时新闻
+              </p>
+              <p className="text-xs text-loey-muted/70">
+                请点击「刷新数据」重新抓取，或稍后再来查看
               </p>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-4">
+              {news.map((item) => (
+                <NewsCard
+                  key={item.id}
+                  item={item}
+                  currentVote={getVote(item.url)}
+                  onVote={vote}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </main>
 

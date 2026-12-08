@@ -6,7 +6,7 @@ import { X, BarChart3 } from 'lucide-react';
 interface StatsData {
   totalCount: number;
   todayCount: number;
-  distribution: Array<{ name: string; count: number }>;
+  distribution: Array<{ name: string; count: number; percentage: number }>;
   availableDates: string[];
   currentDate: string;
 }
@@ -22,7 +22,7 @@ const PIE_COLORS = [
   '#6B4226', '#4A7043',
 ];
 
-function PieChart({ data, size = 200 }: { data: Array<{ name: string; count: number }>; size?: number }): React.ReactElement {
+function PieChart({ data, size = 200 }: { data: Array<{ name: string; count: number; percentage: number }>; size?: number }): React.ReactElement {
   const total = data.reduce((sum, d) => sum + d.count, 0);
   if (total === 0) {
     return (
@@ -64,7 +64,7 @@ function PieChart({ data, size = 200 }: { data: Array<{ name: string; count: num
         stroke="#FAF8F3"
         strokeWidth="1.5"
       >
-        <title>{`${d.name}: ${d.count}条 (${((d.count / total) * 100).toFixed(1)}%)`}</title>
+        <title>{`${d.name}: ${d.count}条 (${d.percentage.toFixed(1)}%)`}</title>
       </path>
     );
   });
@@ -180,7 +180,7 @@ export function StatsPanel({ isOpen, onClose }: StatsPanelProps): React.ReactEle
             )}
           </div>
 
-          {/* Legend */}
+          {/* Legend with percentages */}
           <div className="space-y-2">
             {(stats?.distribution || []).map((d, i) => (
               <div key={d.name} className="flex items-center justify-between text-sm">
@@ -191,9 +191,21 @@ export function StatsPanel({ isOpen, onClose }: StatsPanelProps): React.ReactEle
                   />
                   <span className="text-loey-ink">{d.name}</span>
                 </div>
-                <span className="text-loey-muted font-mono text-xs">{d.count}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-loey-muted font-mono text-xs">{d.count}</span>
+                  <span className="text-loey-red font-mono text-xs font-medium min-w-[3rem] text-right">
+                    {d.percentage.toFixed(1)}%
+                  </span>
+                </div>
               </div>
             ))}
+          </div>
+
+          {/* Footer note */}
+          <div className="mt-6 pt-4 border-t border-loey-border">
+            <p className="text-xs text-loey-muted text-center">
+              仅展示今日30分钟内的实时新闻
+            </p>
           </div>
         </div>
       </div>

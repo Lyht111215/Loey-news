@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Clock } from 'lucide-react';
 import { FeedbackButtons } from './FeedbackButtons';
 
 interface NewsItem {
@@ -15,6 +15,7 @@ interface NewsItem {
   sub_category: string | null;
   publish_time: string | null;
   fetch_date: string;
+  fetch_time: string | null;
 }
 
 interface NewsCardProps {
@@ -24,6 +25,14 @@ interface NewsCardProps {
 }
 
 export function NewsCard({ item, currentVote, onVote }: NewsCardProps): React.ReactElement {
+  // Extract time portion from publish_time (format: "YYYY-MM-DD HH:mm" or "YYYY-MM-DD HH:mm:ss")
+  const publishTimeOnly = item.publish_time 
+    ? item.publish_time.split(' ')[1] || item.publish_time
+    : null;
+  const fetchTimeOnly = item.fetch_time 
+    ? item.fetch_time.split(' ')[1] || item.fetch_time
+    : null;
+
   return (
     <article className="news-card bg-white border border-loey-border rounded p-5 hover:shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
       {/* Category badge */}
@@ -56,13 +65,23 @@ export function NewsCard({ item, currentVote, onVote }: NewsCardProps): React.Re
         </p>
       )}
 
-      {/* Meta */}
+      {/* Meta - Source */}
       <div className="flex items-center gap-2 text-xs text-loey-muted mb-1">
         <span className="text-loey-celadon font-medium">{item.source}</span>
-        <span className="text-loey-border">·</span>
-        <span>{item.publish_time || '时间未标注'}</span>
-        <span className="text-loey-border">·</span>
-        <span>收录 {item.fetch_date}</span>
+      </div>
+
+      {/* Meta - Dual timestamps */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-loey-muted">
+        <div className="flex items-center gap-1">
+          <Clock size={11} className="text-loey-red/60" />
+          <span className="text-loey-ink/70">发布：</span>
+          <span>{publishTimeOnly || '时间未标注'}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <Clock size={11} className="text-loey-celadon/60" />
+          <span className="text-loey-ink/70">抓取：</span>
+          <span>{fetchTimeOnly || item.fetch_date}</span>
+        </div>
       </div>
 
       {/* Feedback */}

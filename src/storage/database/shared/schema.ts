@@ -21,6 +21,7 @@ export const newsArchive = pgTable(
 		sub_category: varchar("sub_category", { length: 50 }),
 		publish_time: varchar("publish_time", { length: 50 }),
 		fetch_date: varchar("fetch_date", { length: 10 }).notNull(),
+		fetch_time: varchar("fetch_time", { length: 50 }),
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [
