@@ -3,10 +3,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, BarChart3 } from 'lucide-react';
 
+interface DistributionItem {
+  name: string;
+  count: number;
+  percentage?: number;
+}
+
 interface StatsData {
   totalCount: number;
   todayCount: number;
-  distribution: Array<{ name: string; count: number; percentage: number }>;
+  distribution: DistributionItem[];
   availableDates: string[];
   currentDate: string;
 }
@@ -22,8 +28,8 @@ const PIE_COLORS = [
   '#6B4226', '#4A7043',
 ];
 
-function PieChart({ data, size = 200 }: { data: Array<{ name: string; count: number; percentage: number }>; size?: number }): React.ReactElement {
-  const total = data.reduce((sum, d) => sum + d.count, 0);
+function PieChart({ data, size = 200 }: { data: DistributionItem[]; size?: number }): React.ReactElement {
+  const total = data.reduce((sum, d) => sum + (d.count || 0), 0);
   if (total === 0) {
     return (
       <svg width={size} height={size} viewBox="0 0 200 200">
@@ -37,7 +43,8 @@ function PieChart({ data, size = 200 }: { data: Array<{ name: string; count: num
   const slices: React.ReactElement[] = [];
 
   data.forEach((d, i) => {
-    const angle = (d.count / total) * 360;
+    const count = d.count || 0;
+    const angle = (count / total) * 360;
     const startAngle = cumulativeAngle;
     const endAngle = cumulativeAngle + angle;
     cumulativeAngle = endAngle;
@@ -51,6 +58,7 @@ function PieChart({ data, size = 200 }: { data: Array<{ name: string; count: num
     const y2 = 100 + 80 * Math.sin(endRad);
 
     const largeArc = angle > 180 ? 1 : 0;
+    const pct = ((count / total) * 100).toFixed(1);
 
     const pathD = angle >= 360
       ? `M 100 20 A 80 80 0 1 1 99.99 20 Z`
@@ -64,7 +72,7 @@ function PieChart({ data, size = 200 }: { data: Array<{ name: string; count: num
         stroke="#FAF8F3"
         strokeWidth="1.5"
       >
-        <title>{`${d.name}: ${d.count}条 (${d.percentage.toFixed(1)}%)`}</title>
+        <title>{`${d.name}: ${count}条 (${pct}%)`}</title>
       </path>
     );
   });
@@ -181,25 +189,35 @@ export function StatsPanel({ isOpen, onToggle }: StatsPanelProps): React.ReactEl
           </div>
 
           {/* Legend with percentages */}
-          <div className="space-y-2">
-            {(stats?.distribution || []).map((d, i) => (
-              <div key={d.name} className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="w-3 h-3 rounded-sm shrink-0"
-                    style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }}
-                  />
-                  <span className="text-loey-ink">{d.name}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-loey-muted font-mono text-xs">{d.count}</span>
-                  <span className="text-loey-red font-mono text-xs font-medium min-w-[3rem] text-right">
-                    {d.percentage.toFixed(1)}%
-                  </span>
-                </div>
+          {(() => {
+            const dist = stats?.distribution || [];
+            const total = dist.reduce((s, d) => s + (d.count || 0), 0);
+            return (
+              <div className="space-y-2">
+                {dist.map((d, i) => {
+                  const count = d.count || 0;
+                  const pct = total > 0 ? ((count / total) * 100).toFixed(1) : '0.0';
+                  return (
+                    <div key={d.name} className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="w-3 h-3 rounded-sm shrink-0"
+                          style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }}
+                        />
+                        <span className="text-loey-ink">{d.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-loey-muted font-mono text-xs">{count}</span>
+                        <span className="text-loey-red font-mono text-xs font-medium min-w-[3rem] text-right">
+                          {pct}%
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
-          </div>
+            );
+          })()}
         </div>
       </div>
     </>

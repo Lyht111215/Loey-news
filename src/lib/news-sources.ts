@@ -183,4 +183,7 @@ export const NEWS_SOURCES: SourceDef[] = [
   { name: '界面新闻', url: 'https://a.jiemian.com/index.php?m=article&a=rss', type: 'rss', defaultCategory: '经济金融' },
   { name: '量子位', url: 'https://www.qbitai.com/feed', type: 'rss', defaultCategory: '人工智能' },
   { name: '钛媒体', url: 'https://www.tmtpost.com/rss.xml', type: 'rss', defaultCategory: '科技前沿' },
+  // ========== 博览会/展会 ==========
+  // 注：博览会/展会类新闻主要通过关键词匹配从现有数据源中筛选
+  // 关键词：博览会、展会、展览、航展、车展、进博会、广交会等
 ];

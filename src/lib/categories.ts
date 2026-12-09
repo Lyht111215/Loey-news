@@ -17,6 +17,7 @@ export const CATEGORIES: CategoryDef[] = [
   { name: '文化教育', slug: 'culture-education', icon: 'GraduationCap' },
   { name: '社会民生', slug: 'society', icon: 'Users' },
   { name: '健康环境', slug: 'health-environment', icon: 'HeartPulse' },
+  { name: '博览会/展会', slug: 'exhibition', icon: 'CalendarDays' },
 ];
 
 export const CATEGORY_NAME_TO_SLUG: Record<string, string> = Object.fromEntries(
