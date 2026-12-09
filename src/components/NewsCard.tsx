@@ -22,9 +22,11 @@ interface NewsCardProps {
   item: NewsItem;
   currentVote: 'like' | 'neutral' | 'dislike' | null;
   onVote: (url: string, category: string, type: 'like' | 'neutral' | 'dislike') => void;
+  onMove?: (url: string, fromCategory: string, toCategory: string) => void;
+  onCopy?: (url: string, fromCategory: string, toCategory: string) => void;
 }
 
-export function NewsCard({ item, currentVote, onVote }: NewsCardProps): React.ReactElement {
+export function NewsCard({ item, currentVote, onVote, onMove, onCopy }: NewsCardProps): React.ReactElement {
   // Extract time portion from publish_time (format: "YYYY-MM-DD HH:mm" or "YYYY-MM-DD HH:mm:ss")
   const publishTimeOnly = item.publish_time 
     ? item.publish_time.split(' ')[1] || item.publish_time
@@ -90,6 +92,8 @@ export function NewsCard({ item, currentVote, onVote }: NewsCardProps): React.Re
         category={item.category}
         currentVote={currentVote}
         onVote={onVote}
+        onMove={onMove}
+        onCopy={onCopy}
       />
     </article>
   );

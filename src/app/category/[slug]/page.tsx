@@ -144,6 +144,41 @@ export default function CategoryPage() {
   const [availableDates, setAvailableDates] = useState<DateInfo[]>([]);
   const { getVote, vote } = useFeedback();
 
+  // 移动新闻到其他板块
+  const handleMove = async (url: string, fromCategory: string, toCategory: string) => {
+    try {
+      const res = await fetch('/api/mapping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, fromCategory, toCategory, type: 'move' }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        // 从当前列表中移除该新闻
+        setNews(prev => prev.filter(item => item.url !== url));
+      }
+    } catch (err) {
+      console.error('Move failed:', err);
+    }
+  };
+
+  // 复制新闻到其他板块
+  const handleCopy = async (url: string, fromCategory: string, toCategory: string) => {
+    try {
+      const res = await fetch('/api/mapping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, fromCategory, toCategory, type: 'copy' }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        // 复制操作不需要从当前列表移除
+      }
+    } catch (err) {
+      console.error('Copy failed:', err);
+    }
+  };
+
   // 获取可用日期列表
   const fetchAvailableDates = useCallback(async () => {
     try {
@@ -302,6 +337,8 @@ export default function CategoryPage() {
                     item={item}
                     currentVote={getVote(item.url)}
                     onVote={(url, category, type) => vote(url, category, type)}
+                    onMove={handleMove}
+                    onCopy={handleCopy}
                   />
                 ))}
               </div>
@@ -329,7 +366,7 @@ export default function CategoryPage() {
       </main>
 
       {/* 统计面板 */}
-      <StatsPanel isOpen={statsOpen} onClose={() => setStatsOpen(false)} />
+      <StatsPanel isOpen={statsOpen} onToggle={() => setStatsOpen(!statsOpen)} />
     </div>
   );
 }

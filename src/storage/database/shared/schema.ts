@@ -46,3 +46,20 @@ export const insertNewsArchiveSchema = createInsertSchema(newsArchive).pick({
 });
 export type NewsArchive = typeof newsArchive.$inferSelect;
 export type InsertNewsArchive = z.infer<typeof insertNewsArchiveSchema>;
+
+export const newsCategoryMapping = pgTable(
+	"news_category_mapping",
+	{
+		id: serial().primaryKey(),
+		url_hash: varchar("url_hash", { length: 255 }).notNull(),
+		original_category: varchar("original_category", { length: 50 }).notNull(),
+		target_category: varchar("target_category", { length: 50 }).notNull(),
+		mapping_type: varchar("mapping_type", { length: 10 }).notNull().default('move'),
+		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	},
+	(table) => [
+		index("news_category_mapping_url_hash_idx").on(table.url_hash),
+	]
+);
+
+export type NewsCategoryMapping = typeof newsCategoryMapping.$inferSelect;

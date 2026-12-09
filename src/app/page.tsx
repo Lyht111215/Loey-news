@@ -167,9 +167,6 @@ export default function HomePage() {
             </button>
           </div>
         </form>
-        <p className="text-xs text-loey-muted text-center mt-2">
-          仅搜索今日30分钟内的实时新闻
-        </p>
       </div>
 
       {/* Main content - Category grid */}
@@ -228,12 +225,12 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="border-t border-loey-border mt-auto">
         <div className="max-w-6xl mx-auto px-4 py-4 text-center text-xs text-loey-muted">
-          Loey 新闻推送 — 不造假、不改写、每条可溯源 · 仅展示30分钟内实时新闻
+          Loey 新闻推送 — 不造假、不改写、每条可溯源
         </div>
       </footer>
 
       {/* Stats Panel */}
-      <StatsPanel isOpen={statsOpen} onClose={() => setStatsOpen(false)} />
+      <StatsPanel isOpen={statsOpen} onToggle={() => setStatsOpen(!statsOpen)} />
     </div>
   );
 }

@@ -13,7 +13,7 @@ interface StatsData {
 
 interface StatsPanelProps {
   isOpen: boolean;
-  onClose: () => void;
+  onToggle: () => void;
 }
 
 const PIE_COLORS = [
@@ -76,7 +76,7 @@ function PieChart({ data, size = 200 }: { data: Array<{ name: string; count: num
   );
 }
 
-export function StatsPanel({ isOpen, onClose }: StatsPanelProps): React.ReactElement {
+export function StatsPanel({ isOpen, onToggle }: StatsPanelProps): React.ReactElement {
   const [stats, setStats] = useState<StatsData | null>(null);
   const [granularity, setGranularity] = useState<'day' | 'month' | 'year'>('day');
   const [loading, setLoading] = useState(false);
@@ -102,7 +102,7 @@ export function StatsPanel({ isOpen, onClose }: StatsPanelProps): React.ReactEle
     <>
       {/* Toggle button */}
       <button
-        onClick={isOpen ? onClose : undefined}
+        onClick={onToggle}
         className={`fixed right-0 top-1/2 -translate-y-1/2 z-40 ${isOpen ? 'hidden' : ''}`}
       >
         <div className="bg-loey-red text-white rounded-l-lg px-2 py-4 shadow-md hover:bg-loey-red/90 transition-colors">
@@ -114,7 +114,7 @@ export function StatsPanel({ isOpen, onClose }: StatsPanelProps): React.ReactEle
       {isOpen && (
         <div
           className="panel-overlay fixed inset-0 bg-black/20 z-50"
-          onClick={onClose}
+          onClick={onToggle}
         />
       )}
 
@@ -129,7 +129,7 @@ export function StatsPanel({ isOpen, onClose }: StatsPanelProps): React.ReactEle
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-serif font-semibold text-loey-ink">数据统计</h2>
             <button
-              onClick={onClose}
+              onClick={onToggle}
               className="p-1.5 rounded hover:bg-loey-bg text-loey-muted transition-colors"
             >
               <X size={18} />
@@ -199,13 +199,6 @@ export function StatsPanel({ isOpen, onClose }: StatsPanelProps): React.ReactEle
                 </div>
               </div>
             ))}
-          </div>
-
-          {/* Footer note */}
-          <div className="mt-6 pt-4 border-t border-loey-border">
-            <p className="text-xs text-loey-muted text-center">
-              仅展示今日30分钟内的实时新闻
-            </p>
           </div>
         </div>
       </div>
