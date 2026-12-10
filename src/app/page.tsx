@@ -6,15 +6,17 @@ import { useRouter } from 'next/navigation';
 import {
   Landmark, MapPin, Megaphone, Globe, TrendingUp, Cpu,
   Brain, Building2, Lightbulb, GraduationCap, Users, HeartPulse,
-  BarChart3, Search,
+  CalendarDays, BarChart3, Search,
 } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { StatsPanel } from '@/components/StatsPanel';
 import { useFeedback } from '@/hooks/useFeedback';
+import { CATEGORIES } from '@/lib/categories';
 
 const ICON_MAP: Record<string, React.ComponentType<{ size?: number }>> = {
   Landmark, MapPin, Megaphone, Globe, TrendingUp, Cpu,
   Brain, Building2, Lightbulb, GraduationCap, Users, HeartPulse,
+  CalendarDays,
 };
 
 interface CategoryInfo {
@@ -44,20 +46,7 @@ export default function HomePage() {
         const newsJson = await newsRes.json();
         const statsJson = await statsRes.json();
 
-        const baseCategories = [
-          { name: '国家政策', slug: 'national-policy', icon: 'Landmark' },
-          { name: '地方政策', slug: 'local-policy', icon: 'MapPin' },
-          { name: '时政要闻', slug: 'political-news', icon: 'Megaphone' },
-          { name: '国际时事', slug: 'international', icon: 'Globe' },
-          { name: '经济金融', slug: 'economy', icon: 'TrendingUp' },
-          { name: '科技前沿', slug: 'tech-frontier', icon: 'Cpu' },
-          { name: '人工智能', slug: 'ai', icon: 'Brain' },
-          { name: '企业动态', slug: 'business', icon: 'Building2' },
-          { name: '新技术新发现', slug: 'new-tech', icon: 'Lightbulb' },
-          { name: '文化教育', slug: 'culture-education', icon: 'GraduationCap' },
-          { name: '社会民生', slug: 'society', icon: 'Users' },
-          { name: '健康环境', slug: 'health-environment', icon: 'HeartPulse' },
-        ];
+        const baseCategories = CATEGORIES.map(c => ({ ...c }));
 
         // Count articles per category
         const countMap: Record<string, number> = {};
@@ -86,20 +75,9 @@ export default function HomePage() {
         setCategories(enriched);
       } catch (err) {
         console.error('Failed to load data:', err);
-        setCategories([
-          { name: '国家政策', slug: 'national-policy', icon: 'Landmark', count: 0 },
-          { name: '地方政策', slug: 'local-policy', icon: 'MapPin', count: 0 },
-          { name: '时政要闻', slug: 'political-news', icon: 'Megaphone', count: 0 },
-          { name: '国际时事', slug: 'international', icon: 'Globe', count: 0 },
-          { name: '经济金融', slug: 'economy', icon: 'TrendingUp', count: 0 },
-          { name: '科技前沿', slug: 'tech-frontier', icon: 'Cpu', count: 0 },
-          { name: '人工智能', slug: 'ai', icon: 'Brain', count: 0 },
-          { name: '企业动态', slug: 'business', icon: 'Building2', count: 0 },
-          { name: '新技术新发现', slug: 'new-tech', icon: 'Lightbulb', count: 0 },
-          { name: '文化教育', slug: 'culture-education', icon: 'GraduationCap', count: 0 },
-          { name: '社会民生', slug: 'society', icon: 'Users', count: 0 },
-          { name: '健康环境', slug: 'health-environment', icon: 'HeartPulse', count: 0 },
-        ]);
+        setCategories(
+          CATEGORIES.map(c => ({ ...c, count: 0 }))
+        );
       } finally {
         setLoading(false);
       }
