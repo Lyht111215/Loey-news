@@ -124,7 +124,7 @@ export async function sendToFeishuChat(news: Array<{category: string; title: str
     const token = await getTenantAccessToken();
     const content = formatNewsMessage(news);
 
-    const response = await fetch('https://open.feishu.cn/open-apis/im/v1/messages', {
+    const response = await fetch(`https://open.feishu.cn/open-apis/im/v1/messages?receive_id_type=chat_id`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
@@ -132,51 +132,22 @@ export async function sendToFeishuChat(news: Array<{category: string; title: str
       },
       body: JSON.stringify({
         receive_id: FEISHU_CHAT_ID,
-        receive_id_type: 'chat_id',
-        msg_type: 'interactive',
+        msg_type: 'text',
         content: JSON.stringify({
-          config: {
-            wide_screen_mode: true,
-          },
-          header: {
-            title: {
-              tag: 'plain_text',
-              content: '📰 Loey 新闻推送',
-            },
-            template: 'blue',
-          },
-          elements: [
-            {
-              tag: 'markdown',
-              content: content,
-            },
-            {
-              tag: 'action',
-              actions: [
-                {
-                  tag: 'button',
-                  text: {
-                    tag: 'plain_text',
-                    content: '查看完整版',
-                  },
-                  url: process.env.COZE_PROJECT_DOMAIN_DEFAULT || 'https://demo.dev.coze.site',
-                  type: 'primary',
-                },
-              ],
-            },
-          ],
+          text: content,
         }),
       }),
     });
 
     if (!response.ok) {
-      return { success: false, message: `发送失败：${response.status}` };
+      const errorText = await response.text();
+      return { success: false, message: `发送失败：${response.status} - ${errorText}` };
     }
 
     const data = await response.json();
     
     if (data.code !== 0) {
-      return { success: false, message: `发送失败：${data.msg}` };
+      return { success: false, message: `发送失败：${data.msg} (code: ${data.code})` };
     }
 
     return { success: true, message: '发送成功' };
