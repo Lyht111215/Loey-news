@@ -67,12 +67,48 @@ export async function GET(request: NextRequest) {
   const category = request.nextUrl.searchParams.get('category');
   const limit = parseInt(request.nextUrl.searchParams.get('limit') || '200');
 
-  // Return cache if valid
+  // Return cache if valid, but still apply mappings
   if (!force && cache && Date.now() - cache.timestamp < CACHE_TTL) {
-    let filtered = cache.data;
-    if (category) {
-      filtered = filtered.filter(item => item.category === category);
+    // Fetch mappings even when cache is valid
+    const client = getSupabaseClient();
+    const { data: mappings } = await client
+      .from('news_category_mapping')
+      .select('url_hash, original_category, target_category, mapping_type');
+
+    // Build mapping lookup
+    const moveMap = new Map<string, string>();
+    const copyMap = new Map<string, Set<string>>();
+
+    for (const m of mappings || []) {
+      if (m.mapping_type === 'move') {
+        moveMap.set(m.url_hash, m.target_category);
+      } else if (m.mapping_type === 'copy') {
+        if (!copyMap.has(m.url_hash)) {
+          copyMap.set(m.url_hash, new Set());
+        }
+        copyMap.get(m.url_hash)!.add(m.target_category);
+      }
     }
+
+    // Apply mappings to cached data
+    let filtered = cache.data.filter(item => {
+      const moveTarget = moveMap.get(item.url_hash);
+      const copyTargets = copyMap.get(item.url_hash);
+
+      if (category) {
+        if (moveTarget && moveTarget !== category) return false;
+        if (moveTarget === category) return true;
+        if (copyTargets && copyTargets.has(category)) return true;
+        if (copyTargets && !copyTargets.has(category)) return item.category === category;
+        return item.category === category;
+      }
+
+      if (moveTarget) {
+        item.category = moveTarget;
+      }
+      return true;
+    });
+
     filtered = filtered.slice(0, limit);
     return NextResponse.json({ 
       success: true, 
