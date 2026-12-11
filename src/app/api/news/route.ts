@@ -157,17 +157,62 @@ export async function GET(request: NextRequest) {
 
     if (dbError) throw new Error(`DB query failed: ${dbError.message}`);
 
+    // Fetch category mappings
+    const { data: mappings, error: mappingError } = await client
+      .from('news_category_mapping')
+      .select('url_hash, original_category, target_category, mapping_type');
+
+    if (mappingError) {
+      console.error('[News API] Failed to fetch mappings:', mappingError.message);
+    }
+
+    // Build mapping lookup
+    const moveMap = new Map<string, string>(); // url_hash -> target_category (for move)
+    const copyMap = new Map<string, Set<string>>(); // url_hash -> Set of target_categories (for copy)
+
+    for (const m of mappings || []) {
+      if (m.mapping_type === 'move') {
+        moveMap.set(m.url_hash, m.target_category);
+      } else if (m.mapping_type === 'copy') {
+        if (!copyMap.has(m.url_hash)) {
+          copyMap.set(m.url_hash, new Set());
+        }
+        copyMap.get(m.url_hash)!.add(m.target_category);
+      }
+    }
+
+    // Apply mappings to filter records
+    const mappedRecords = (dbRecords || []).filter(item => {
+      const moveTarget = moveMap.get(item.url_hash);
+      const copyTargets = copyMap.get(item.url_hash);
+
+      if (category) {
+        // If moved to a different category, exclude from original
+        if (moveTarget && moveTarget !== category) return false;
+        // If moved to this category, include
+        if (moveTarget === category) return true;
+        // If copied to this category, include
+        if (copyTargets && copyTargets.has(category)) return true;
+        // If copied but not to this category, check original
+        if (copyTargets && !copyTargets.has(category)) return item.category === category;
+        // No mapping, check original category
+        return item.category === category;
+      }
+
+      // No category filter: include all, but adjust category for moved items
+      if (moveTarget) {
+        item.category = moveTarget;
+      }
+      return true;
+    });
+
     // Update cache
     cache = {
-      data: dbRecords || [],
+      data: mappedRecords,
       timestamp: Date.now(),
     };
 
-    let filtered = dbRecords || [];
-    if (category) {
-      filtered = filtered.filter(item => item.category === category);
-    }
-    filtered = filtered.slice(0, limit);
+    let filtered = mappedRecords.slice(0, limit);
 
     return NextResponse.json({
       success: true,
