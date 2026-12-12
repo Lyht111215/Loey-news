@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseClient } from '@/storage/database/supabase-client';
-import { createHash } from 'crypto';
-
-function hashUrl(url: string): string {
-  const hash = createHash('sha256').update(url).digest('hex').slice(0, 16);
-  return `${hash}_${btoa(url.slice(0, 20)).replace(/[^a-zA-Z0-9]/g, '').slice(0, 20)}`;
-}
+import { getUrlHash } from '@/lib/fetchers';
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,7 +26,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const urlHash = hashUrl(url);
+    const urlHash = getUrlHash(url);
     const supabase = getSupabaseClient();
 
     // For move: delete any existing mapping for this url_hash and create new one

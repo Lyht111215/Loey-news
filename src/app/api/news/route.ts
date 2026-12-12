@@ -96,10 +96,16 @@ export async function GET(request: NextRequest) {
       const copyTargets = copyMap.get(item.url_hash);
 
       if (category) {
+        // Move: exclude from original, include in target
         if (moveTarget && moveTarget !== category) return false;
         if (moveTarget === category) return true;
+        // Copy: include in both original and target
         if (copyTargets && copyTargets.has(category)) return true;
-        if (copyTargets && !copyTargets.has(category)) return item.category === category;
+        if (copyTargets && !copyTargets.has(category)) {
+          // Has copy mapping but not to this category, check if original category matches
+          return item.category === category;
+        }
+        // No mapping, check original category
         return item.category === category;
       }
 
