@@ -130,6 +130,12 @@ async function fetchHTML(source: SourceDef): Promise<RawNewsItem[]> {
 
   // Generic HTML list parsing strategy
   const selectors = [
+    // CCTV specific selectors
+    'div.right_text h3 a[href*="cctv.com"]',
+    'div.text p a[href*="cctv.com"]',
+    'div.text h2 a[href*="cctv.com"]',
+    'div.con_box a[href*="cctv.com"]',
+    // Generic selectors
     'ul.list li a',
     'div.list a',
     'ul.news-list li a',
@@ -163,6 +169,14 @@ async function fetchHTML(source: SourceDef): Promise<RawNewsItem[]> {
       const dateMatch = dateText.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);
       if (dateMatch) {
         publishTime = dateMatch[1].replace(/\//g, '-');
+      }
+
+      // Try to extract date from URL if no date found in page
+      if (!publishTime) {
+        const urlDateMatch = href.match(/\/(\d{4})\/(\d{2})\/(\d{2})\//);
+        if (urlDateMatch) {
+          publishTime = `${urlDateMatch[1]}-${urlDateMatch[2]}-${urlDateMatch[3]}`;
+        }
       }
 
       items.push({

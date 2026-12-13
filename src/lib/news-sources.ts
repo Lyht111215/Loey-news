@@ -186,4 +186,17 @@ export const NEWS_SOURCES: SourceDef[] = [
   // ========== 博览会/展会 ==========
   // 注：博览会/展会类新闻主要通过关键词匹配从现有数据源中筛选
   // 关键词：博览会、展会、展览、航展、车展、进博会、广交会等
+  // ========== 中央电视台 ==========
+  {
+    name: 'CCTV-2 财经频道',
+    url: 'https://jingji.cctv.com/',
+    type: 'html',
+    defaultCategory: '经济金融',
+  },
+  {
+    name: 'CCTV-13 新闻频道',
+    url: 'https://news.cctv.com/',
+    type: 'html',
+    defaultCategory: '时政要闻',
+  },
 ];

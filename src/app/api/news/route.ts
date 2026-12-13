@@ -49,6 +49,16 @@ function isWithinRealtimeWindow(publishTime: string | undefined): boolean {
   
   try {
     const now = getChinaNow();
+    const today = getChinaDate();
+    
+    // Check if publishTime is just a date (YYYY-MM-DD) without time
+    const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(publishTime);
+    
+    if (isDateOnly) {
+      // For date-only publish times, check if it's today
+      return publishTime === today;
+    }
+    
     const pub = new Date(publishTime.replace(' ', 'T'));
     
     // If the parsed date is invalid, exclude
