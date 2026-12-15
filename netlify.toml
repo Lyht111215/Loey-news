@@ -1,9 +1,10 @@
 [build]
-  command = "pnpm install && pnpm run build"
+  command = "pnpm install && pnpm next build"
   publish = ".next"
 
 [build.environment]
   NODE_VERSION = "24"
+  NPM_FLAGS = "--no-frozen-lockfile"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
@@ -13,11 +14,3 @@
   from = "/api/*"
   to = "/.netlify/functions/:splat"
   status = 200
-
-# Environment variables (set in Netlify UI)
-# SUPABASE_URL
-# SUPABASE_ANON_KEY
-# DEEPSEEK_API_KEY
-# FEISHU_APP_ID
-# FEISHU_APP_SECRET
-# FEISHU_CHAT_ID
