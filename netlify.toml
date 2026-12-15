@@ -1,5 +1,5 @@
 [build]
-  command = "pnpm install && pnpm next build"
+  command = "pnpm install && npx next build"
   publish = ".next"
 
 [build.environment]
