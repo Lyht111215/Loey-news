@@ -5,6 +5,13 @@
 [build.environment]
   NODE_VERSION = "24"
   NPM_FLAGS = "--no-frozen-lockfile"
+  # 构建时需要的环境变量占位符（实际值在 Netlify UI 中配置）
+  SUPABASE_URL = "https://placeholder.supabase.co"
+  SUPABASE_ANON_KEY = "placeholder-key"
+  DEEPSEEK_API_KEY = "placeholder-key"
+  FEISHU_APP_ID = "cli_ab90a90aa8789ccd"
+  FEISHU_APP_SECRET = "placeholder-secret"
+  FEISHU_CHAT_ID = "oc_993af2edfa0187731f321237e7a0a503"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
