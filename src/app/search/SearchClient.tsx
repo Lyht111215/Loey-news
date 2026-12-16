@@ -159,7 +159,7 @@ function SearchContent() {
                   <NewsCard
                     key={item.id}
                     item={item}
-                    vote={getVote(item.url)}
+                    currentVote={getVote(item.url)}
                     onVote={vote}
                     onMove={handleMove}
                     onCopy={handleCopy}
