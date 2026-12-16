@@ -31,14 +31,32 @@ export default function SearchPage() {
   const [searched, setSearched] = useState(false);
   const { getVote, vote } = useFeedback();
 
+  const doSearch = useCallback(async (q: string) => {
+    if (!q.trim()) return;
+    setLoading(true);
+    setSearched(true);
+
+    try {
+      const res = await fetch(`/api/search?q=${encodeURIComponent(q.trim())}&limit=100`);
+      const json = await res.json();
+      if (json.success) {
+        setResults(json.data || []);
+      }
+    } catch (err) {
+      console.error('Search failed:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   // 在客户端挂载后获取 URL 参数，避免构建时预渲染错误
   useEffect(() => {
     const q = searchParams.get('q') || '';
     setQuery(q);
     if (q) {
-      handleSearch(q);
+      doSearch(q);
     }
-  }, [searchParams]);
+  }, [searchParams, doSearch]);
 
   // 移动新闻到其他板块
   const handleMove = async (url: string, fromCategory: string, toCategory: string) => {
@@ -74,30 +92,6 @@ export default function SearchPage() {
       console.error('Copy failed:', err);
     }
   };
-
-  const doSearch = useCallback(async (q: string) => {
-    if (!q.trim()) return;
-    setLoading(true);
-    setSearched(true);
-
-    try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(q.trim())}&limit=100`);
-      const json = await res.json();
-      if (json.success) {
-        setResults(json.data || []);
-      }
-    } catch (err) {
-      console.error('Search failed:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (initialQuery) {
-      doSearch(initialQuery);
-    }
-  }, [initialQuery, doSearch]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
