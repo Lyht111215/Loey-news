@@ -25,13 +25,20 @@ interface NewsItem {
 export default function SearchPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get('q') || '';
-
-  const [query, setQuery] = useState(initialQuery);
+  const [query, setQuery] = useState('');
   const [results, setResults] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const { getVote, vote } = useFeedback();
+
+  // 在客户端挂载后获取 URL 参数，避免构建时预渲染错误
+  useEffect(() => {
+    const q = searchParams.get('q') || '';
+    setQuery(q);
+    if (q) {
+      handleSearch(q);
+    }
+  }, [searchParams]);
 
   // 移动新闻到其他板块
   const handleMove = async (url: string, fromCategory: string, toCategory: string) => {
