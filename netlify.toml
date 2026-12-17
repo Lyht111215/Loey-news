@@ -6,8 +6,8 @@
   NODE_VERSION = "24"
   NPM_FLAGS = "--no-frozen-lockfile"
   # 构建时需要的环境变量占位符（实际值在 Netlify UI 中配置）
-  SUPABASE_URL = "https://placeholder.supabase.co"
-  SUPABASE_ANON_KEY = "placeholder-key"
+  COZE_SUPABASE_URL = "https://fzthbkupywwtznwldcsu.supabase.co"
+  COZE_SUPABASE_ANON_KEY = "sb_publishable_aENo1OV41Xx3Ga3tudGraQ_XgVK-Bq6"
   DEEPSEEK_API_KEY = "placeholder-key"
   FEISHU_APP_ID = "cli_ab90a90aa8789ccd"
   FEISHU_APP_SECRET = "placeholder-secret"
