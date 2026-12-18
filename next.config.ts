@@ -21,7 +21,8 @@ const nextConfig: NextConfig = {
     },
   },
   // 让所有页面都在服务器端渲染，而不是静态预渲染
-  output: 'standalone',
+  // 注意：Netlify 部署时不要使用 output: 'standalone'，会导致 API 路由 404
+  // output: 'standalone',
 };
 
 export default nextConfig;
