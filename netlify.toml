@@ -16,8 +16,5 @@
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
-# Redirects for API routes
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/:splat"
-  status = 200
+# 注意：不要添加 /api/* 的重定向规则，这会干扰 Next.js API 路由
+# Next.js 的 API 路由由 @netlify/plugin-nextjs 自动处理
