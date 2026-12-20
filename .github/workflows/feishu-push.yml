@@ -1,0 +1,25 @@
+name: Feishu News Push
+
+on:
+  schedule:
+    # 每天北京时间 08:00 = UTC 00:00 自动推送新闻到飞书
+    - cron: '0 0 * * *'
+  workflow_dispatch: {}  # 支持在 GitHub Actions 页面手动触发
+
+jobs:
+  push-news:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Trigger news push to Feishu
+        run: |
+          echo "开始调用飞书新闻推送接口..."
+          response=$(curl -s --max-time 180 https://loey-news.netlify.app/api/feishu-push)
+          echo "接口响应: $response"
+          # 校验推送是否成功，失败则任务标记为失败
+          echo "$response" | grep -q '"success":true' || { echo "❌ 推送失败"; exit 1; }
+          echo "✅ 新闻已成功推送到飞书"
+      - name: Notify on failure
+        if: failure()
+        run: echo "飞书新闻推送失败，请检查：1) Netlify 站点状态 2) 飞书凭证有效性 3) Supabase 数据库连接"
