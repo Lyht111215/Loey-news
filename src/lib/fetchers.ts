@@ -61,20 +61,40 @@ function parseRssDate(dateStr: string): string {
 }
 
 async function fetchWithTimeout(url: string, timeout = 15000): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
-  try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; LoeyNewsBot/1.0)',
-        'Accept': 'application/rss+xml, application/xml, text/xml, application/json, text/html, */*',
-      },
-    });
-    return res;
-  } finally {
-    clearTimeout(timer);
+  // Retry once on network failure / timeout / 5xx to improve cross-region reliability
+  let lastErr: unknown = null;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; LoeyNewsBot/1.0)',
+          'Accept': 'application/rss+xml, application/xml, text/xml, application/json, text/html, */*',
+        },
+      });
+
+      // Retry once on server errors
+      if (res.status >= 500 && attempt === 0) {
+        await new Promise(r => setTimeout(r, 800));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) {
+        await new Promise(r => setTimeout(r, 800));
+        continue;
+      }
+    } finally {
+      clearTimeout(timer);
+    }
   }
+
+  throw lastErr instanceof Error ? lastErr : new Error(`fetch failed: ${url}`);
 }
 
 async function fetchRSS(source: SourceDef): Promise<RawNewsItem[]> {
