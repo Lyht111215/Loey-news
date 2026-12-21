@@ -71,7 +71,7 @@ function timeoutForUrl(url: string, fallback: number): number {
   return fallback;
 }
 
-async function fetchWithTimeout(url: string, timeout = 15000): Promise<Response> {
+async function fetchWithTimeout(url: string, timeout = 10000): Promise<Response> {
   const effectiveTimeout = timeoutForUrl(url, timeout);
   // Smart retry: only retry fast-failures (transient network errors, <3s) once.
   // Do NOT retry timeouts: slow/blocked hosts (e.g. gov.cn from overseas) would
