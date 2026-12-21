@@ -275,7 +275,7 @@ export async function GET(request: NextRequest) {
       fetchDate: today,
       fetchTime: fetchTimeStr,
       cached: false,
-      realtimeWindowMinutes: 30,
+      realtimeWindowMinutes: Math.round(REALTIME_WINDOW_MS / 60000),
     });
   } catch (err) {
     console.error('[News API] Error:', err instanceof Error ? err.message : err);
