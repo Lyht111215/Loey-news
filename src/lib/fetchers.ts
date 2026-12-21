@@ -64,14 +64,14 @@ function parseRssDate(dateStr: string): string {
 function timeoutForUrl(url: string, fallback: number): number {
   try {
     const host = new URL(url).hostname;
-    if (/\.gov\.cn$|\.gov\.cn|gov\.cn/i.test(host)) return Math.min(fallback, 6000);
+    if (/\.gov\.cn$|\.gov\.cn|gov\.cn/i.test(host)) return Math.min(fallback, 5000);
   } catch {
     // ignore
   }
   return fallback;
 }
 
-async function fetchWithTimeout(url: string, timeout = 10000): Promise<Response> {
+async function fetchWithTimeout(url: string, timeout = 8000): Promise<Response> {
   const effectiveTimeout = timeoutForUrl(url, timeout);
   // Smart retry: only retry fast-failures (transient network errors, <3s) once.
   // Do NOT retry timeouts: slow/blocked hosts (e.g. gov.cn from overseas) would

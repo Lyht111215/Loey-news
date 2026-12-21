@@ -96,7 +96,7 @@ export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, {
 
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout per batch (parallel batches, keep total under platform limit)
+        const timeoutId = setTimeout(() => controller.abort(), 7000); // 7s timeout per batch (parallel batches, keep total under platform limit)
 
         const res = await fetch('https://api.deepseek.com/chat/completions', {
           method: 'POST',

@@ -194,7 +194,7 @@ export async function GET(request: NextRequest) {
     // Upsert to database in batches
     console.log(`[News API] Preparing to upsert ${records.length} realtime records for date ${today}`);
     if (records.length > 0) {
-      const batchSize = 50;
+      const batchSize = 100;
       for (let i = 0; i < records.length; i += batchSize) {
         const batch = records.slice(i, i + batchSize);
         const { error } = await client
