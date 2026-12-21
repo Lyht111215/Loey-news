@@ -82,32 +82,34 @@ export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, {
     .map(([name, def]) => `- ${name}：${def}`)
     .join('\n');
 
-  // Process in batches of 10
+  // Process in batches of 10, all concurrently to bound total latency
+  const batches: Array<Promise<void>> = [];
   for (let i = 0; i < itemsToProcess.length; i += 10) {
     const batch = itemsToProcess.slice(i, i + 10);
-    const payload = batch.map((item, idx) => ({
-      index: idx,
-      title: item.title,
-      summary: (item.summary || '').slice(0, 120),
-      source: item.source,
-    }));
+    batches.push((async () => {
+      const payload = batch.map((item, idx) => ({
+        index: idx,
+        title: item.title,
+        summary: (item.summary || '').slice(0, 120),
+        source: item.source,
+      }));
 
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15s timeout per batch
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000); // 15s timeout per batch
 
-      const res = await fetch('https://api.deepseek.com/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'deepseek-chat',
-          messages: [
-            {
-              role: 'system',
-              content: `你是一名资深中文新闻编辑，负责两件事：1) 甄别新闻是否真实可信、具有收录价值；2) 依据板块定义准确归类。
+        const res = await fetch('https://api.deepseek.com/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: 'deepseek-chat',
+            messages: [
+              {
+                role: 'system',
+                content: `你是一名资深中文新闻编辑，负责两件事：1) 甄别新闻是否真实可信、具有收录价值；2) 依据板块定义准确归类。
 
 【真实性甄别】
 - 仅收录：来源为官方或权威媒体（政府网站、新华社、人民日报、央视、中新网等官方主流媒体）、事实清晰、有明确出处、无夸大失实的内容
@@ -122,42 +124,44 @@ ${defsText}
 - confidence 为0-1，表示对该类别判断的把握
 - keep 为 true/false，决定该条新闻是否收录
 - 若判断为失实或低质不收录，keep=false 且 categories 可为空数组`,
-            },
-            {
-              role: 'user',
-              content: JSON.stringify(payload),
-            },
-          ],
-          response_format: { type: 'json_object' },
-          temperature: 0.1,
-        }),
-        signal: controller.signal,
-      });
+              },
+              {
+                role: 'user',
+                content: JSON.stringify(payload),
+              },
+            ],
+            response_format: { type: 'json_object' },
+            temperature: 0.1,
+          }),
+          signal: controller.signal,
+        });
 
-      clearTimeout(timeoutId);
+        clearTimeout(timeoutId);
 
-      if (!res.ok) continue;
-      const data = await res.json();
-      const content = data.choices?.[0]?.message?.content;
-      if (!content) continue;
+        if (!res.ok) return;
+        const data = await res.json();
+        const content = data.choices?.[0]?.message?.content;
+        if (!content) return;
 
-      const parsed = JSON.parse(content);
-      const resultArr = parsed.results || [];
+        const parsed = JSON.parse(content);
+        const resultArr = parsed.results || [];
 
-      for (const r of resultArr) {
-        if (r.index !== undefined && batch[r.index]) {
-          const cats: string[] = Array.isArray(r.categories) ? r.categories : [];
-          results.set(batch[r.index].url, {
-            categories: cats,
-            confidence: typeof r.confidence === 'number' ? r.confidence : 0,
-            keep: r.keep !== false, // Default to keep when field missing
-          });
+        for (const r of resultArr) {
+          if (r.index !== undefined && batch[r.index]) {
+            const cats: string[] = Array.isArray(r.categories) ? r.categories : [];
+            results.set(batch[r.index].url, {
+              categories: cats,
+              confidence: typeof r.confidence === 'number' ? r.confidence : 0,
+              keep: r.keep !== false, // Default to keep when field missing
+            });
+          }
         }
+      } catch (err) {
+        console.error('[Classifier] LLM batch failed:', err instanceof Error ? err.message : err);
       }
-    } catch (err) {
-      console.error('[Classifier] LLM batch failed:', err instanceof Error ? err.message : err);
-    }
+    })());
   }
+  await Promise.all(batches);
 
   return results;
 }
