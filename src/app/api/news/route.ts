@@ -191,34 +191,41 @@ export async function GET(request: NextRequest) {
       fetch_time: fetchTimeStr,
     }));
 
-    // Upsert to database in batches
+    // Upsert to database in parallel batches
     console.log(`[News API] Preparing to upsert ${records.length} realtime records for date ${today}`);
     if (records.length > 0) {
-      const batchSize = 100;
+      const batchSize = 200;
+      const upsertBatches: Array<Promise<void>> = [];
       for (let i = 0; i < records.length; i += batchSize) {
         const batch = records.slice(i, i + batchSize);
-        const { error } = await client
-          .from('news_archive')
-          .upsert(batch, { onConflict: 'url_hash' });
-        if (error) {
-          console.error(`[News API] Upsert batch failed:`, error.message);
-        }
+        upsertBatches.push((async () => {
+          const { error } = await client
+            .from('news_archive')
+            .upsert(batch, { onConflict: 'url_hash' });
+          if (error) {
+            console.error(`[News API] Upsert batch failed:`, error.message);
+          }
+        })());
       }
+      await Promise.all(upsertBatches);
     }
 
-    // Fetch today's records from DB
-    const { data: dbRecords, error: dbError } = await client
-      .from('news_archive')
-      .select('id, url_hash, url, title, summary, source, category, sub_category, publish_time, fetch_date, fetch_time')
-      .eq('fetch_date', today)
-      .order('created_at', { ascending: false });
+    // Fetch today's records from DB and category mappings in parallel
+    const [dbResult, mappingsResult] = await Promise.all([
+      client
+        .from('news_archive')
+        .select('id, url_hash, url, title, summary, source, category, sub_category, publish_time, fetch_date, fetch_time')
+        .eq('fetch_date', today)
+        .order('created_at', { ascending: false }),
+      client
+        .from('news_category_mapping')
+        .select('url_hash, original_category, target_category, mapping_type'),
+    ]);
+
+    const { data: dbRecords, error: dbError } = dbResult;
+    const { data: mappings, error: mappingError } = mappingsResult;
 
     if (dbError) throw new Error(`DB query failed: ${dbError.message}`);
-
-    // Fetch category mappings
-    const { data: mappings, error: mappingError } = await client
-      .from('news_category_mapping')
-      .select('url_hash, original_category, target_category, mapping_type');
 
     if (mappingError) {
       console.error('[News API] Failed to fetch mappings:', mappingError.message);

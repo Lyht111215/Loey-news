@@ -73,9 +73,9 @@ export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, {
 
   const results = new Map<string, { categories: string[]; confidence: number; keep: boolean }>();
 
-  // Limit to first 100 items max to avoid excessive API calls
-  const itemsToProcess = items.slice(0, 100);
-  console.log(`[Classifier] Processing ${itemsToProcess.length} items via LLM (${items.length} total, capped at 100)`);
+  // Limit to first 60 items max to keep parallel batches within platform function timeout
+  const itemsToProcess = items.slice(0, 60);
+  console.log(`[Classifier] Processing ${itemsToProcess.length} items via LLM (${items.length} total, capped at 60)`);
 
   // Build category definitions text
   const defsText = Object.entries(CATEGORY_DEFINITIONS)
@@ -96,7 +96,7 @@ export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, {
 
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 7000); // 7s timeout per batch (parallel batches, keep total under platform limit)
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s timeout per batch (parallel batches, keep total under platform limit)
 
         const res = await fetch('https://api.deepseek.com/chat/completions', {
           method: 'POST',
