@@ -15,17 +15,37 @@ function getChinaDate(): string {
 
 function normalizeUrl(url: string, baseUrl: string): string {
   if (!url) return '';
+  // Trim leading/trailing whitespace
+  url = url.trim();
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
   if (url.startsWith('//')) return 'https:' + url;
-  if (url.startsWith('/')) {
-    try {
-      const base = new URL(baseUrl);
-      return base.origin + url;
-    } catch {
-      return url;
-    }
+  // Handle relative paths (/, ./ and ../) against the base URL
+  try {
+    return new URL(url, baseUrl).toString();
+  } catch {
+    return url;
   }
-  return url;
+}
+
+/**
+ * 从 URL 中提取发布日期，支持多种政府网站格式：
+ * - /2026/12/21/xxx.html
+ * - /202612/t20261218_1410714.html (部委常见)
+ * - /art/2026/12/21/art_xxx.html
+ */
+function extractDateFromUrl(href: string): string {
+  const m1 = href.match(/\/(\d{4})\/(\d{1,2})\/(\d{1,2})\//);
+  if (m1) return `${m1[1]}-${m1[2].padStart(2, '0')}-${m1[3].padStart(2, '0')}`;
+  const m2 = href.match(/t(\d{4})(\d{2})(\d{2})/);
+  if (m2) return `${m2[1]}-${m2[2]}-${m2[3]}`;
+  return '';
+}
+
+/** 从文本中提取日期（YYYY-MM-DD / YYYY年MM月DD日 / YYYY.MM.DD） */
+function extractDateFromText(text: string): string {
+  const m = text.match(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})日?/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  return '';
 }
 
 function parseRssDate(dateStr: string): string {
@@ -126,15 +146,15 @@ async function fetchHTML(source: SourceDef): Promise<RawNewsItem[]> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const html = await res.text();
   const $ = cheerio.load(html);
-  const items: RawNewsItem[] = [];
 
-  // Generic HTML list parsing strategy
+  // Generic HTML list parsing strategy (collect from ALL matching containers)
   const selectors = [
     // CCTV specific selectors
     'div.right_text h3 a[href*="cctv.com"]',
     'div.text p a[href*="cctv.com"]',
     'div.text h2 a[href*="cctv.com"]',
     'div.con_box a[href*="cctv.com"]',
+    'div.news_list a[href*="cctv.com"]',
     // Generic selectors
     'ul.list li a',
     'div.list a',
@@ -146,38 +166,49 @@ async function fetchHTML(source: SourceDef): Promise<RawNewsItem[]> {
     'div.right_list li a',
     'div.zcwj_list li a',
     'table.table a',
+    // Government & ministry sites
+    'div.download_list li a',
+    'ul.wzlist li a',
+    'ul.liebiao li a',
+    'ul.newsList li a',
+    'div.news_list li a',
+    'div.right-list li a',
+    'div.common_list li a',
+    'div.focus_list li a',
+    'div.zwgk_con li a',
+    'div.newsList li a',
+    'ul.con_list li a',
+    'div.wrapper-content li a',
+    'div.list_con li a',
   ];
 
   const seen = new Set<string>();
+  const items: RawNewsItem[] = [];
+  const maxItems = 80;
+
+  // Patterns to exclude non-news links (nav menus, footer, utilities)
+  const SKIP_URL = /(javascript:|#|about|contact|login|register|sitemap|copy|privacy|zh_CN|english|rss|print|favorites|feedback|help)/i;
+  const SKIP_TITLE = /(首页|联系我们|关于我们|网站地图|加入收藏|设为首页|版权声明|隐私政策|网站帮助|人才招聘|网站简介|联系方式|English|简体|繁体|无障碍|登录|注册|微博|微信|客户端)/;
 
   for (const sel of selectors) {
+    if (items.length >= maxItems) break;
     $(sel).each((_, el) => {
+      if (items.length >= maxItems) return;
       const $el = $(el);
       const title = $el.text().trim();
-      let href = $el.attr('href') || '';
+      let href = ($el.attr('href') || '').trim();
       href = normalizeUrl(href, source.url);
 
-      if (!href || !title || title.length < 4 || seen.has(href)) return;
+      if (!href || !title || title.length < 6 || seen.has(href)) return;
       if (!href.startsWith('http')) return;
+      if (SKIP_URL.test(href)) return;
+      if (SKIP_TITLE.test(title)) return;
 
       seen.add(href);
 
       // Try to find date in sibling or parent
-      const parent = $el.closest('li');
-      const dateText = parent.find('span, em, td').last().text().trim();
-      let publishTime = '';
-      const dateMatch = dateText.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);
-      if (dateMatch) {
-        publishTime = dateMatch[1].replace(/\//g, '-');
-      }
-
-      // Try to extract date from URL if no date found in page
-      if (!publishTime) {
-        const urlDateMatch = href.match(/\/(\d{4})\/(\d{2})\/(\d{2})\//);
-        if (urlDateMatch) {
-          publishTime = `${urlDateMatch[1]}-${urlDateMatch[2]}-${urlDateMatch[3]}`;
-        }
-      }
+      const parent = $el.closest('li, td, div');
+      let publishTime = extractDateFromText(parent.text()) || extractDateFromUrl(href);
 
       items.push({
         title,
@@ -187,11 +218,9 @@ async function fetchHTML(source: SourceDef): Promise<RawNewsItem[]> {
         defaultCategory: source.defaultCategory,
       });
     });
-
-    if (items.length > 0) break;
   }
 
-  return items.slice(0, 50);
+  return items.slice(0, maxItems);
 }
 
 export async function fetchSource(source: SourceDef): Promise<RawNewsItem[]> {
