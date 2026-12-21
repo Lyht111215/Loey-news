@@ -61,12 +61,15 @@ function parseRssDate(dateStr: string): string {
 }
 
 async function fetchWithTimeout(url: string, timeout = 15000): Promise<Response> {
-  // Retry once on network failure / timeout / 5xx to improve cross-region reliability
+  // Smart retry: only retry fast-failures (transient network errors, <3s) once.
+  // Do NOT retry timeouts: slow/blocked hosts (e.g. gov.cn from overseas) would
+  // otherwise stall the whole pipeline beyond the platform function timeout.
   let lastErr: unknown = null;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeout);
+    const start = Date.now();
 
     try {
       const res = await fetch(url, {
@@ -85,7 +88,10 @@ async function fetchWithTimeout(url: string, timeout = 15000): Promise<Response>
       return res;
     } catch (err) {
       lastErr = err;
-      if (attempt === 0) {
+      const elapsed = Date.now() - start;
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
+      // Retry once only when the failure was fast (transient glitch), not a genuine timeout
+      if (attempt === 0 && !isTimeout && elapsed < 3000) {
         await new Promise(r => setTimeout(r, 800));
         continue;
       }
