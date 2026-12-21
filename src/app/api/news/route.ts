@@ -23,7 +23,8 @@ let cache: {
 } | null = null;
 
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes for real-time freshness
-const REALTIME_WINDOW_MS = 30 * 60 * 1000; // 30 minutes
+const REALTIME_WINDOW_MS = 24 * 60 * 60 * 1000; // 24 hours: balance freshness with official source coverage (gov sites update slower)
+const REALTIME_DATE_RANGE_DAYS = 3; // date-only news: accept published within last 3 days
 
 // Get current time in China timezone (UTC+8)
 function getChinaNow(): Date {
@@ -55,8 +56,9 @@ function isWithinRealtimeWindow(publishTime: string | undefined): boolean {
     const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(publishTime);
     
     if (isDateOnly) {
-      // For date-only publish times, check if it's today
-      return publishTime === today;
+      // Accept date-only news published within the last N days (official sources update slower)
+      const daysDiff = Math.floor((getChinaNow().getTime() - new Date(publishTime + 'T00:00:00+08:00').getTime()) / 86400000);
+      return daysDiff >= 0 && daysDiff < REALTIME_DATE_RANGE_DAYS;
     }
     
     const pub = new Date(publishTime.replace(' ', 'T'));
@@ -64,7 +66,7 @@ function isWithinRealtimeWindow(publishTime: string | undefined): boolean {
     // If the parsed date is invalid, exclude
     if (isNaN(pub.getTime())) return false;
     
-    // Check if within 30 minutes
+    // Check if within 24 hours
     const diff = now.getTime() - pub.getTime();
     return diff >= 0 && diff <= REALTIME_WINDOW_MS;
   } catch {

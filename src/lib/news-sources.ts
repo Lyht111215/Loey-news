@@ -300,6 +300,9 @@ export const NEWS_SOURCES: SourceDef[] = [
   { name: '中国新闻网-法治', url: 'https://www.chinanews.com.cn/rss/fazhi.xml', type: 'rss', defaultCategory: '社会民生' },
   { name: '中国新闻网-健康', url: 'https://www.chinanews.com.cn/rss/jk.xml', type: 'rss', defaultCategory: '健康环境' },
   { name: '中国新闻网-科学', url: 'https://www.chinanews.com.cn/rss/kj.xml', type: 'rss', defaultCategory: '科技前沿' },
+  { name: '中国新闻网-体育', url: 'https://www.chinanews.com.cn/rss/sports.xml', type: 'rss', defaultCategory: '社会民生' },
+  { name: '中国新闻网-生活', url: 'https://www.chinanews.com.cn/rss/life.xml', type: 'rss', defaultCategory: '社会民生' },
+  { name: '中国新闻网-汽车', url: 'https://www.chinanews.com.cn/rss/auto.xml', type: 'rss', defaultCategory: '企业动态' },
   // ========== 博览会/展会 ==========
   // 注：博览会/展会类新闻主要通过关键词匹配从现有数据源中筛选
   // 关键词：博览会、展会、展览、航展、车展、进博会、广交会等
