@@ -120,7 +120,80 @@ export const NEWS_SOURCES: SourceDef[] = [
     type: 'html',
     defaultCategory: '国家政策',
   },
-  // ========== 地方政策（6省） ==========
+  // 部委新闻发布（扩充）
+  {
+    name: '发展改革委-新闻发布',
+    url: 'https://www.ndrc.gov.cn/xwdt/xwfb/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '财政部-财政新闻',
+    url: 'http://www.mof.gov.cn/zhengwuxinxi/caizhengxinwen/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '工业和信息化部-工作动态',
+    url: 'https://www.miit.gov.cn/xwdt/gxdt/index.html',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '商务部-新闻发布',
+    url: 'http://www.mofcom.gov.cn/article/xwfb/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '农业农村部-新闻动态',
+    url: 'http://www.moa.gov.cn/xw/zwdt/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '教育部-工作动态',
+    url: 'http://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '国家卫健委-新闻发布',
+    url: 'http://www.nhc.gov.cn/xcs/yqfkdt/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '民政部-部委动态',
+    url: 'https://www.mca.gov.cn/n152/n166/index.html',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '交通运输部-交通要闻',
+    url: 'https://www.mot.gov.cn/jiaotongyaowen/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '住房城乡建设部-新闻',
+    url: 'https://www.mohurd.gov.cn/xinwen/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '文化和旅游部-要闻',
+    url: 'https://www.mct.gov.cn/whzx/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  {
+    name: '生态环境部-新闻动态',
+    url: 'https://www.mee.gov.cn/ywdt/',
+    type: 'html',
+    defaultCategory: '国家政策',
+  },
+  // ========== 地方政策（扩充至12省） ==========
   {
     name: '北京市政府',
     url: 'https://www.beijing.gov.cn/zhengce/zhengcefagui/',
@@ -157,6 +230,36 @@ export const NEWS_SOURCES: SourceDef[] = [
     type: 'html',
     defaultCategory: '地方政策',
   },
+  {
+    name: '江苏省政府-要闻',
+    url: 'http://www.jiangsu.gov.cn/',
+    type: 'html',
+    defaultCategory: '地方政策',
+  },
+  {
+    name: '浙江省政府-政策',
+    url: 'https://www.zj.gov.cn/',
+    type: 'html',
+    defaultCategory: '地方政策',
+  },
+  {
+    name: '四川省政府-文件',
+    url: 'https://www.sc.gov.cn/10462/10464/10465/10474/index.shtml',
+    type: 'html',
+    defaultCategory: '地方政策',
+  },
+  {
+    name: '湖北省政府-政策文件',
+    url: 'https://www.hubei.gov.cn/zfxxgk/fdzdgknr/zcwj/',
+    type: 'html',
+    defaultCategory: '地方政策',
+  },
+  {
+    name: '山东省政府',
+    url: 'http://www.shandong.gov.cn/',
+    type: 'html',
+    defaultCategory: '地方政策',
+  },
   // ========== 人民网（12频道） ==========
   { name: '人民网-时政', url: 'http://www.people.com.cn/rss/politics.xml', type: 'rss', defaultCategory: '时政要闻' },
   { name: '人民网-国际', url: 'http://www.people.com.cn/rss/world.xml', type: 'rss', defaultCategory: '国际时事' },
@@ -183,6 +286,20 @@ export const NEWS_SOURCES: SourceDef[] = [
   { name: '界面新闻', url: 'https://a.jiemian.com/index.php?m=article&a=rss', type: 'rss', defaultCategory: '经济金融' },
   { name: '量子位', url: 'https://www.qbitai.com/feed', type: 'rss', defaultCategory: '人工智能' },
   { name: '钛媒体', url: 'https://www.tmtpost.com/rss.xml', type: 'rss', defaultCategory: '科技前沿' },
+  // ========== 官方权威媒体（扩充） ==========
+  { name: '新华网-时政', url: 'http://www.news.cn/politics/', type: 'html', defaultCategory: '时政要闻' },
+  { name: '新华网-国际', url: 'http://www.news.cn/world/', type: 'html', defaultCategory: '国际时事' },
+  { name: '新华网-财经', url: 'http://www.news.cn/fortune/', type: 'html', defaultCategory: '经济金融' },
+  { name: '新华网-科技', url: 'http://www.news.cn/tech/', type: 'html', defaultCategory: '科技前沿' },
+  { name: '中国网-时政', url: 'http://www.china.com.cn/', type: 'html', defaultCategory: '时政要闻' },
+  { name: '中国日报中文网-要闻', url: 'https://cn.chinadaily.com.cn/', type: 'html', defaultCategory: '国际时事' },
+  { name: '光明网-时政', url: 'https://politics.gmw.cn/', type: 'html', defaultCategory: '时政要闻' },
+  { name: '经济日报-经济', url: 'http://www.ce.cn/', type: 'html', defaultCategory: '经济金融' },
+  { name: '中国科技网-科技', url: 'http://www.stdaily.com/', type: 'html', defaultCategory: '科技前沿' },
+  { name: '环球网-国际', url: 'https://world.huanqiu.com/', type: 'html', defaultCategory: '国际时事' },
+  { name: '中国新闻网-法治', url: 'https://www.chinanews.com.cn/rss/fazhi.xml', type: 'rss', defaultCategory: '社会民生' },
+  { name: '中国新闻网-健康', url: 'https://www.chinanews.com.cn/rss/jk.xml', type: 'rss', defaultCategory: '健康环境' },
+  { name: '中国新闻网-科学', url: 'https://www.chinanews.com.cn/rss/kj.xml', type: 'rss', defaultCategory: '科技前沿' },
   // ========== 博览会/展会 ==========
   // 注：博览会/展会类新闻主要通过关键词匹配从现有数据源中筛选
   // 关键词：博览会、展会、展览、航展、车展、进博会、广交会等

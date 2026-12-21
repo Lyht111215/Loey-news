@@ -16,6 +16,26 @@ const CATEGORY_KEYWORDS: Record<string, string[]> = {
   '博览会/展会': ['博览会', '展会', '展览', '航展', '车展', '书展', '艺博会', '进博会', '广交会', '服贸会', '数博会', '智博会', '博览会', 'Expo', 'Fair', 'Convention', '会展中心', '展览馆', '参展', '展商', '开幕', '闭幕', '展区', '展馆', '展位'],
 };
 
+/**
+ * 板块定义与收录标准 —— 用于 LLM 精确分类时严格对照，
+ * 确保新闻内容符合收纳板块的特点与定义。
+ */
+const CATEGORY_DEFINITIONS: Record<string, string> = {
+  '国家政策': '国务院及中央部委发布的政策文件、行政法规、部门规章、部委工作动态、国家层面制度安排等，来源多为政府网站或官方媒体',
+  '地方政策': '各省市区县政府发布的政策法规、地方条例、地方标准、地方政府工作部署与解读，来源多为地方政府网站或官方媒体',
+  '时政要闻': '国内政治重要动态：重要会议、领导人活动、党务政务要闻、官方重大消息发布；不含政策文件原文本身',
+  '国际时事': '中国以外国家和地区的重要新闻事件、国际关系、外交动向、全球性议题，以及中国与国际社会的互动事件',
+  '经济金融': '宏观经济数据、货币政策、财政税收、股市债市汇市、银行证券保险、贸易进出口、产业经济、企业经营活动等',
+  '科技前沿': '硬科技领域的进展与成果：芯片半导体、航天卫星、量子科技、新能源、核能、生物技术、新材料等',
+  '人工智能': 'AI 专属领域：大模型、机器学习、深度学习、神经网络、智能体、生成式AI、AIGC、AI 应用与产业动态；不含泛科技内容',
+  '企业动态': '企业层面经营动态：上市融资、IPO、并购重组、业绩营收、产品发布、公司战略与人事变动等',
+  '新技术新发现': '科学研究新发现、新发明、新材料、考古发现、重要论文成果等突破性、首创性内容',
+  '文化教育': '教育政策与考试招生、学校动态、文化艺术活动、博物馆非遗、文学影视、图书出版、历史文化等',
+  '社会民生': '就业社保、住房养老、人口生育、交通出行、社会治安、事故灾害、天气气候、城市管理等百姓生活相关',
+  '健康环境': '医疗卫生、疾病防控、药品疫苗、健康科普、生态环境保护、双碳战略、污染治理、自然生态等',
+  '博览会/展会': '各类博览会、展览会、展销会、峰会论坛的举办、参展、开幕闭幕、成果发布等',
+};
+
 export function classifyByRules(item: RawNewsItem): { category: string; subCategory?: string } {
   const text = `${item.title} ${item.summary || ''}`;
 
@@ -47,15 +67,20 @@ export function classifyByRules(item: RawNewsItem): { category: string; subCateg
   return { category: defaultCat || '时政要闻' };
 }
 
-export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, { categories: string[]; confidence: number }>> {
+export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, { categories: string[]; confidence: number; keep: boolean }>> {
   const apiKey = process.env.DEEPSEEK_API_KEY;
   if (!apiKey) return new Map();
 
-  const results = new Map<string, { categories: string[]; confidence: number }>();
+  const results = new Map<string, { categories: string[]; confidence: number; keep: boolean }>();
 
   // Limit to first 100 items max to avoid excessive API calls
   const itemsToProcess = items.slice(0, 100);
   console.log(`[Classifier] Processing ${itemsToProcess.length} items via LLM (${items.length} total, capped at 100)`);
+
+  // Build category definitions text
+  const defsText = Object.entries(CATEGORY_DEFINITIONS)
+    .map(([name, def]) => `- ${name}：${def}`)
+    .join('\n');
 
   // Process in batches of 10
   for (let i = 0; i < itemsToProcess.length; i += 10) {
@@ -63,14 +88,14 @@ export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, {
     const payload = batch.map((item, idx) => ({
       index: idx,
       title: item.title,
-      summary: (item.summary || '').slice(0, 100),
-      sourceDefault: item.defaultCategory,
+      summary: (item.summary || '').slice(0, 120),
+      source: item.source,
     }));
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout per batch
-      
+      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15s timeout per batch
+
       const res = await fetch('https://api.deepseek.com/chat/completions', {
         method: 'POST',
         headers: {
@@ -78,13 +103,25 @@ export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, {
           'Authorization': `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          model: 'deepseek-flash',
+          model: 'deepseek-chat',
           messages: [
             {
               role: 'system',
-              content: `你是一个中文新闻分类器。将新闻分类到以下13个类别之一：国家政策、地方政策、时政要闻、国际时事、经济金融、科技前沿、人工智能、企业动态、新技术新发现、文化教育、社会民生、健康环境、博览会/展会。
-返回JSON格式：{"results":[{"index":0,"categories":["主类别"],"confidence":0.9}]}
-每条新闻只返回一个主类别。confidence范围0-1。`,
+              content: `你是一名资深中文新闻编辑，负责两件事：1) 甄别新闻是否真实可信、具有收录价值；2) 依据板块定义准确归类。
+
+【真实性甄别】
+- 仅收录：来源为官方或权威媒体（政府网站、新华社、人民日报、央视、中新网等官方主流媒体）、事实清晰、有明确出处、无夸大失实的内容
+- 不收录（keep=false）：疑似谣言、标题党、内容夸张失实、无信息来源的小道消息、营销软文、广告性质、内容模糊无法证实的
+- 注意：本站所有新闻都来自官方/权威来源，你重点排除其中低质、营销、与新闻无关的内容
+
+【板块定义与收录标准】（严格对照定义判断，不得随意归类）
+${defsText}
+
+返回JSON格式：{"results":[{"index":0,"categories":["主类别"],"confidence":0.9,"keep":true,"reason":"不超过15字的判断理由"}]}
+- 每条新闻只返回一个主类别（categories[0]）
+- confidence 为0-1，表示对该类别判断的把握
+- keep 为 true/false，决定该条新闻是否收录
+- 若判断为失实或低质不收录，keep=false 且 categories 可为空数组`,
             },
             {
               role: 'user',
@@ -96,7 +133,7 @@ export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, {
         }),
         signal: controller.signal,
       });
-      
+
       clearTimeout(timeoutId);
 
       if (!res.ok) continue;
@@ -113,6 +150,7 @@ export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, {
           results.set(batch[r.index].url, {
             categories: cats,
             confidence: typeof r.confidence === 'number' ? r.confidence : 0,
+            keep: r.keep !== false, // Default to keep when field missing
           });
         }
       }
@@ -127,38 +165,60 @@ export async function classifyByLLM(items: RawNewsItem[]): Promise<Map<string, {
 export async function classifyNews(
   items: RawNewsItem[]
 ): Promise<Array<RawNewsItem & { category: string; subCategory?: string }>> {
-  // Step 1: Rule-based classification
+  // Step 1: Rule-based classification (fallback baseline)
   const ruleResults = items.map(item => ({
     ...item,
     ...classifyByRules(item),
   }));
 
-  // Step 2: Only use LLM for items without a default category (uncertain classification)
-  // Skip LLM for items that already have a source-based default category
-  const uncertainItems = ruleResults.filter(item => !item.defaultCategory);
-  
-  if (uncertainItems.length > 0 && process.env.DEEPSEEK_API_KEY) {
+  // Step 2: LLM precise classification for ALL items (with authenticity check)
+  // Rule results serve as fallback when LLM fails or confidence is low
+  let llmResults = new Map<string, { categories: string[]; confidence: number; keep: boolean }>();
+  if (process.env.DEEPSEEK_API_KEY) {
     try {
-      console.log(`[Classifier] Using LLM for ${uncertainItems.length} uncertain items`);
-      const llmResults = await classifyByLLM(uncertainItems);
-      return ruleResults.map(item => {
-        const llmResult = llmResults.get(item.url);
-        if (llmResult && llmResult.confidence > 0.7 && llmResult.categories.length > 0) {
-          return {
-            ...item,
-            category: llmResult.categories[0],
-            subCategory: item.category !== llmResult.categories[0] ? item.category : item.subCategory,
-          };
-        }
-        return item;
-      });
-    } catch {
-      // LLM failed, use rule results
-      console.log('[Classifier] LLM failed, using rule-based results');
-      return ruleResults;
+      llmResults = await classifyByLLM(items);
+    } catch (err) {
+      console.error('[Classifier] LLM classification failed:', err instanceof Error ? err.message : err);
     }
+  } else {
+    console.log('[Classifier] No DEEPSEEK_API_KEY, using rule-based classification only');
   }
-  
-  console.log(`[Classifier] Using rule-based classification for all ${items.length} items`);
-  return ruleResults;
+
+  if (llmResults.size === 0) {
+    console.log(`[Classifier] Using rule-based classification for all ${items.length} items`);
+    return ruleResults;
+  }
+
+  // Step 3: Merge LLM results with rule fallback
+  const final: Array<RawNewsItem & { category: string; subCategory?: string }> = [];
+  let kept = 0;
+  let rejected = 0;
+
+  for (const item of ruleResults) {
+    const llmResult = llmResults.get(item.url);
+
+    if (llmResult) {
+      // Authenticity gate: reject untrustworthy / low-quality news
+      if (llmResult.keep === false) {
+        rejected++;
+        continue;
+      }
+      // Accept LLM category when confidence is sufficient
+      if (llmResult.confidence >= 0.6 && llmResult.categories.length > 0) {
+        kept++;
+        final.push({
+          ...item,
+          category: llmResult.categories[0],
+          subCategory: item.category !== llmResult.categories[0] ? item.category : item.subCategory,
+        });
+        continue;
+      }
+    }
+    // Fallback to rule-based classification
+    kept++;
+    final.push(item);
+  }
+
+  console.log(`[Classifier] Final: kept ${kept} items, rejected ${rejected} as untrustworthy/low-quality`);
+  return final;
 }
