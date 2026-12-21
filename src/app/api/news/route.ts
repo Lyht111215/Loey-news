@@ -4,6 +4,10 @@ import { fetchSource, getUrlHash, getChinaDate } from '@/lib/fetchers';
 import { classifyNews } from '@/lib/classifier';
 import { getSupabaseClient } from '@/storage/database/supabase-client';
 
+// Allow longer execution for parallel source fetching + LLM classification
+export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+
 // In-memory cache
 let cache: {
   data: Array<{

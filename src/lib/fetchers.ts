@@ -60,7 +60,19 @@ function parseRssDate(dateStr: string): string {
   }
 }
 
+// gov.cn / gov 域在境外部署时通常不可达，缩短超时提前失败，避免拖长整体耗时
+function timeoutForUrl(url: string, fallback: number): number {
+  try {
+    const host = new URL(url).hostname;
+    if (/\.gov\.cn$|\.gov\.cn|gov\.cn/i.test(host)) return Math.min(fallback, 6000);
+  } catch {
+    // ignore
+  }
+  return fallback;
+}
+
 async function fetchWithTimeout(url: string, timeout = 15000): Promise<Response> {
+  const effectiveTimeout = timeoutForUrl(url, timeout);
   // Smart retry: only retry fast-failures (transient network errors, <3s) once.
   // Do NOT retry timeouts: slow/blocked hosts (e.g. gov.cn from overseas) would
   // otherwise stall the whole pipeline beyond the platform function timeout.
@@ -68,7 +80,7 @@ async function fetchWithTimeout(url: string, timeout = 15000): Promise<Response>
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeout);
+    const timer = setTimeout(() => controller.abort(), effectiveTimeout);
     const start = Date.now();
 
     try {
