@@ -18,3 +18,5 @@
 
 # 注意：不要添加 /api/* 的重定向规则，这会干扰 Next.js API 路由
 # Next.js 的 API 路由由 @netlify/plugin-nextjs 自动处理
+# 构建说明：命令为 pnpm install && npx next build；函数运行时由 maxDuration 控制
+# 2026-12-21 调优：抓取/LLM/DB 读写均已并行化，境外 force 总耗时控制在平台时限内
